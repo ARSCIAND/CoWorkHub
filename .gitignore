@@ -1,0 +1,21 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+### IDEs ###
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+*.class
+
+### SO ###
+.DS_Store
+Thumbs.db
+
+### Node (newman, serve) ###
+node_modules/
+
+### Variables locales ###
+.env
