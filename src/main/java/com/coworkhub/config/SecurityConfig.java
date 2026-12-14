@@ -1,10 +1,14 @@
 package com.coworkhub.config;
 
+import com.coworkhub.security.JwtAuthenticationFilter;
 import com.coworkhub.security.SecurityErrorWriter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -12,6 +16,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -20,7 +25,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Seguridad sin estado (stateless) con autenticación HTTP Basic contra la tabla {@code user_accounts}.
+ * Seguridad sin estado (stateless) con JWT. {@code POST /auth/login} valida usuario y contraseña (BCrypt)
+ * contra {@code user_accounts} y devuelve el token; {@link JwtAuthenticationFilter} lo valida en cada petición.
  * Los permisos por rol se aplican por ruta; los de dueño del recurso, con {@code @PreAuthorize}.
  */
 @Configuration
@@ -36,12 +42,15 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrorWriter errorWriter,
-                                                   CorsConfigurationSource corsConfigurationSource) throws Exception {
+                                                   CorsConfigurationSource corsConfigurationSource,
+                                                   JwtAuthenticationFilter jwtFilter) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .httpBasic(basic -> basic.authenticationEntryPoint(authenticationEntryPoint(errorWriter)))
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(authenticationEntryPoint(errorWriter))
                         .accessDeniedHandler(accessDeniedHandler(errorWriter)))
@@ -61,6 +70,20 @@ public class SecurityConfig {
                         .hasAnyRole(ADMIN, RECEPTIONIST)
                         .anyRequest().authenticated());
         return http.build();
+    }
+
+    /** Lo usa el login para validar usuario y contraseña con el UserDetailsService y BCrypt. */
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+
+    /** El filtro JWT solo debe correr dentro de la cadena de seguridad, no como filtro suelto del servidor. */
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(JwtAuthenticationFilter filter) {
+        FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     private static AuthenticationEntryPoint authenticationEntryPoint(SecurityErrorWriter errorWriter) {

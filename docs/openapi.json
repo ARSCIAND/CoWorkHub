@@ -25,6 +25,10 @@
       "description": "Catálogo de equipamiento (RF-01). Lectura: autenticado. Escritura: solo ADMIN"
     },
     {
+      "name": "Autenticación",
+      "description": "Inicio de sesión con JWT y perfil del usuario (RF-11, RF-14)"
+    },
+    {
       "name": "Planes",
       "description": "Catálogo de planes de membresía (RF-01). Lectura: autenticado. Escritura: solo ADMIN"
     },
@@ -95,9 +99,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -114,9 +118,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -133,9 +137,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -162,9 +166,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -224,9 +228,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -243,9 +247,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -262,9 +266,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -301,9 +305,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -346,9 +350,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -365,9 +369,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -384,9 +388,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -423,9 +427,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -476,9 +480,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -495,9 +499,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -514,9 +518,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -543,9 +547,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -605,9 +609,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -624,9 +628,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -643,9 +647,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -672,9 +676,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -717,9 +721,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -736,9 +740,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -755,9 +759,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -794,9 +798,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -847,9 +851,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -866,9 +870,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -885,9 +889,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -914,9 +918,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -976,9 +980,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -995,9 +999,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1014,9 +1018,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1053,9 +1057,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1098,9 +1102,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1117,9 +1121,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1136,9 +1140,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1175,9 +1179,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1228,9 +1232,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1247,9 +1251,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1266,9 +1270,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1295,9 +1299,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1357,9 +1361,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1376,9 +1380,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1395,9 +1399,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1434,9 +1438,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1479,9 +1483,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1498,9 +1502,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1517,9 +1521,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1556,9 +1560,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1610,9 +1614,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1629,9 +1633,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1668,9 +1672,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1730,9 +1734,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1749,9 +1753,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1768,9 +1772,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1807,9 +1811,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1852,9 +1856,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1871,9 +1875,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1890,9 +1894,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1929,9 +1933,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -1982,9 +1986,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2001,9 +2005,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2020,9 +2024,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2049,9 +2053,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2111,9 +2115,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2130,9 +2134,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2149,9 +2153,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2188,9 +2192,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2233,9 +2237,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2252,9 +2256,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2271,9 +2275,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2310,9 +2314,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2320,6 +2324,102 @@
             }
           }
         }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Iniciar sesión",
+        "description": "Público. Devuelve un JWT que vence en 60 minutos. Usuarios de prueba: admin/admin123, recepcion/recep123, ana/ana123, carlos/carlos123.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Credenciales correctas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta el usuario o la contraseña",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Usuario o contraseña incorrectos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Usuario o contraseña incorrectos",
+                  "codigo": "NO_AUTENTICADO",
+                  "timestamp": "2030-06-03T13:00:00Z"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "codigo": "ACCESO_DENEGADO",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "timestamp": "2030-06-03T13:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "codigo": "ERROR_INTERNO",
+                      "error": "Ocurrió un error inesperado",
+                      "timestamp": "2030-06-03T13:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
       }
     },
     "/api/servicios-adicionales": {
@@ -2353,9 +2453,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2372,9 +2472,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2391,9 +2491,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2410,9 +2510,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2459,9 +2559,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2478,9 +2578,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2497,9 +2597,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2526,9 +2626,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2569,9 +2669,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2588,9 +2688,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2607,9 +2707,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2626,9 +2726,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2685,9 +2785,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2704,9 +2804,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2723,9 +2823,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2780,9 +2880,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2799,9 +2899,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2818,9 +2918,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2837,9 +2937,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2886,9 +2986,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2905,9 +3005,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2924,9 +3024,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -2963,9 +3063,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3058,9 +3158,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3077,9 +3177,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3096,9 +3196,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3115,9 +3215,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3174,9 +3274,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3241,9 +3341,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3305,9 +3405,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3324,9 +3424,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3343,9 +3443,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3372,9 +3472,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3426,9 +3526,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3445,9 +3545,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3464,9 +3564,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3493,9 +3593,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3547,9 +3647,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3566,9 +3666,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3585,9 +3685,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3614,9 +3714,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3668,9 +3768,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3687,9 +3787,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3706,9 +3806,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3735,9 +3835,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3778,9 +3878,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3797,9 +3897,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3816,9 +3916,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3835,9 +3935,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3884,9 +3984,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3903,9 +4003,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3922,9 +4022,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -3951,9 +4051,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4021,9 +4121,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4040,9 +4140,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4059,9 +4159,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4078,9 +4178,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4127,9 +4227,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4146,9 +4246,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4165,9 +4265,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4204,9 +4304,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4247,9 +4347,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4266,9 +4366,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4285,9 +4385,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4304,9 +4404,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4353,9 +4453,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4372,9 +4472,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4391,9 +4491,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4420,9 +4520,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4474,9 +4574,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4493,9 +4593,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4512,9 +4612,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4531,9 +4631,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4585,9 +4685,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4604,9 +4704,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4623,9 +4723,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4642,9 +4742,107 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/perfil": {
+      "get": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Perfil del usuario",
+        "description": "Usuario, rol y memberId del token.",
+        "operationId": "profile",
+        "responses": {
+          "200": {
+            "description": "Datos del token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "codigo": "VALIDACION",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "timestamp": "2030-06-03T13:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "codigo": "NO_AUTENTICADO",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "timestamp": "2030-06-03T13:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "codigo": "ACCESO_DENEGADO",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "timestamp": "2030-06-03T13:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "codigo": "ERROR_INTERNO",
+                      "error": "Ocurrió un error inesperado",
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4696,9 +4894,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4715,9 +4913,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4754,9 +4952,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4828,9 +5026,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4857,9 +5055,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -4982,9 +5180,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -5001,9 +5199,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -5030,9 +5228,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -5095,9 +5293,9 @@
                 "examples": {
                   "VALIDACION": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "VALIDACION",
                       "error": "Datos inválidos: name: es obligatorio",
-                      "codigo": "VALIDACION"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -5114,9 +5312,9 @@
                 "examples": {
                   "NO_AUTENTICADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "NO_AUTENTICADO",
                       "error": "Debes iniciar sesión con un token válido",
-                      "codigo": "NO_AUTENTICADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -5133,9 +5331,9 @@
                 "examples": {
                   "ACCESO_DENEGADO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ACCESO_DENEGADO",
                       "error": "No tienes permiso para realizar esta operación",
-                      "codigo": "ACCESO_DENEGADO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -5172,9 +5370,9 @@
                 "examples": {
                   "ERROR_INTERNO": {
                     "value": {
-                      "timestamp": "2030-06-03T13:00:00Z",
+                      "codigo": "ERROR_INTERNO",
                       "error": "Ocurrió un error inesperado",
-                      "codigo": "ERROR_INTERNO"
+                      "timestamp": "2030-06-03T13:00:00Z"
                     }
                   }
                 }
@@ -5621,6 +5819,69 @@
           "name"
         ]
       },
+      "LoginRequest": {
+        "type": "object",
+        "description": "Credenciales",
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "admin",
+            "minLength": 1
+          },
+          "password": {
+            "type": "string",
+            "example": "admin123",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "password",
+          "username"
+        ]
+      },
+      "LoginResponse": {
+        "type": "object",
+        "description": "Token JWT y datos del usuario",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT para el encabezado Authorization: Bearer <token>",
+            "example": "eyJhbGciOiJIUzI1NiJ9..."
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Segundos hasta que vence (60 min)",
+            "example": 3600
+          },
+          "username": {
+            "type": "string",
+            "example": "admin"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "RECEPTIONIST",
+              "MEMBER"
+            ],
+            "example": "ADMIN"
+          },
+          "memberId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Id del miembro; null para ADMIN y RECEPTIONIST",
+            "example": 1
+          }
+        }
+      },
       "BookingCreateRequest": {
         "type": "object",
         "description": "Datos para crear una reserva",
@@ -5868,6 +6129,34 @@
           "planId",
           "username"
         ]
+      },
+      "ProfileResponse": {
+        "type": "object",
+        "description": "Usuario que inició sesión (RF-14)",
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "ana"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "RECEPTIONIST",
+              "MEMBER"
+            ],
+            "example": "MEMBER"
+          },
+          "memberId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Id del miembro; null para ADMIN y RECEPTIONIST",
+            "example": 1
+          }
+        }
       },
       "ConsumptionResponse": {
         "type": "object",
