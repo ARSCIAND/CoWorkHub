@@ -1,5 +1,6 @@
 import { api, session } from './api.js';
-import { ROLE_LABELS, esc, toastError } from './ui.js';
+import { icon } from './icons.js';
+import { ROLE_LABELS, esc, skeleton, toastError, withLoading } from './ui.js';
 import { renderBookings } from './views/bookings.js';
 import { renderCatalog } from './views/catalogs.js';
 import { renderMyConsumption } from './views/consumption.js';
@@ -10,29 +11,55 @@ import { renderNewBooking } from './views/newBooking.js';
 const ALL = ['ADMIN', 'RECEPTIONIST', 'MEMBER'];
 const STAFF = ['ADMIN', 'RECEPTIONIST'];
 
-/** Rutas de la aplicación: cada una indica qué roles la ven en el menú. */
+/** Rutas: qué roles las ven, su icono y una descripción corta que aparece bajo el título. */
 const ROUTES = [
     { section: 'General' },
-    { path: 'inicio', label: 'Inicio', icon: '⌂', roles: ALL, render: renderHome },
-    { path: 'reservas', label: 'Reservas', memberLabel: 'Mis reservas', icon: '▦', roles: ALL, render: renderBookings },
-    { path: 'nueva-reserva', label: 'Nueva reserva', icon: '+', roles: ALL, render: renderNewBooking },
-    { path: 'consumo', label: 'Mi consumo', icon: '◔', roles: ['MEMBER'], render: renderMyConsumption },
-    { path: 'miembros', label: 'Miembros', icon: '☺', roles: STAFF, render: renderMembers },
+    { path: 'inicio', label: 'Inicio', icon: 'home', roles: ALL, render: renderHome, description: 'Resumen de tu actividad' },
+    { path: 'nueva-reserva', label: 'Reservar sala', icon: 'plus', roles: ALL, render: renderNewBooking, description: 'Busca una sala libre y resérvala en tres pasos' },
+    { path: 'reservas', label: 'Reservas', memberLabel: 'Mis reservas', icon: 'calendar', roles: ALL, render: renderBookings, description: 'Consulta, filtra y gestiona las reservas' },
+    { path: 'consumo', label: 'Mi consumo', icon: 'gauge', roles: ['MEMBER'], render: renderMyConsumption, description: 'Horas de tu plan usadas en el mes' },
+    { path: 'miembros', label: 'Miembros', icon: 'users', roles: STAFF, render: renderMembers, description: 'Registra y administra a los miembros' },
     { section: 'Catálogos' },
-    { path: 'sedes', label: 'Sedes', icon: '⌖', roles: ALL, render: (ctx) => renderCatalog('sedes', ctx) },
-    { path: 'salas', label: 'Salas', icon: '▢', roles: ALL, render: (ctx) => renderCatalog('salas', ctx) },
-    { path: 'equipamiento', label: 'Equipamiento', icon: '⚙', roles: ALL, render: (ctx) => renderCatalog('equipamientos', ctx) },
-    { path: 'servicios', label: 'Servicios', icon: '☕', roles: ALL, render: (ctx) => renderCatalog('servicios-adicionales', ctx) },
-    { path: 'planes', label: 'Planes', icon: '★', roles: ALL, render: (ctx) => renderCatalog('planes', ctx) },
+    { path: 'sedes', label: 'Sedes', icon: 'pin', roles: ALL, render: (ctx) => renderCatalog('sedes', ctx), description: 'Espacios de la red y su horario' },
+    { path: 'salas', label: 'Salas', icon: 'door', roles: ALL, render: (ctx) => renderCatalog('salas', ctx), description: 'Salas, oficinas y escritorios de cada sede' },
+    { path: 'equipamiento', label: 'Equipamiento', icon: 'tool', roles: ALL, render: (ctx) => renderCatalog('equipamientos', ctx), description: 'Recursos disponibles en las salas' },
+    { path: 'servicios', label: 'Servicios', icon: 'coffee', roles: ALL, render: (ctx) => renderCatalog('servicios-adicionales', ctx), description: 'Extras que se agregan a una reserva' },
+    { path: 'planes', label: 'Planes', icon: 'star', roles: ALL, render: (ctx) => renderCatalog('planes', ctx), description: 'Planes de membresía y sus beneficios' },
+];
+
+const DEMO_USERS = [
+    { user: 'admin', pass: 'admin123', role: 'ADMIN', icon: 'star', tone: 'tone-violet' },
+    { user: 'recepcion', pass: 'recep123', role: 'RECEPTIONIST', icon: 'users', tone: 'tone-info' },
+    { user: 'ana', pass: 'ana123', role: 'MEMBER', icon: 'calendar', tone: 'tone-success' },
+    { user: 'carlos', pass: 'carlos123', role: 'MEMBER', icon: 'calendar', tone: 'tone-warning' },
+];
+
+const HERO_FEATURES = [
+    ['search', 'Disponibilidad en tiempo real por sede y horario'],
+    ['money', 'Costo calculado al instante con las horas de tu plan'],
+    ['clock', 'Cancelaciones claras: sin cargo con 24 h de anticipación'],
 ];
 
 const $ = (id) => document.getElementById(id);
 
-function showLogin() {
-    $('app-shell').hidden = true;
-    $('login-screen').hidden = false;
-    $('login-form').username.focus();
+// ---------------------------------------------------------------- tema claro / oscuro
+
+function paintThemeButton() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    $('theme-btn').innerHTML = icon(dark ? 'sun' : 'moon', 18);
+    $('theme-btn').title = dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
 }
+
+function toggleTheme() {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('coworkhub.theme', next);
+    paintThemeButton();
+}
+
+// ---------------------------------------------------------------- menú
+
+const closeNav = () => document.body.classList.remove('nav-open');
 
 function buildNav(current) {
     const role = current.role;
@@ -43,7 +70,7 @@ function buildNav(current) {
         if (!route.roles.includes(role)) continue;
         if (pendingSection) { html += `<div class="nav__section">${esc(pendingSection)}</div>`; pendingSection = null; }
         const label = role === 'MEMBER' && route.memberLabel ? route.memberLabel : route.label;
-        html += `<a href="#/${route.path}" data-path="${route.path}"><span class="nav__icon">${route.icon}</span>${esc(label)}</a>`;
+        html += `<a class="nav__link" href="#/${route.path}" data-path="${route.path}">${icon(route.icon, 18)}<span>${esc(label)}</span></a>`;
     }
     $('nav').innerHTML = html;
     $('user-name').textContent = current.username;
@@ -51,6 +78,16 @@ function buildNav(current) {
     $('sidebar-role').textContent = ROLE_LABELS[role];
     $('user-avatar').textContent = current.username.slice(0, 1);
 }
+
+function showLogin() {
+    closeNav();
+    $('app-shell').hidden = true;
+    $('login-screen').hidden = false;
+    document.title = 'Iniciar sesión · CoWorkHub';
+    $('login-form').username.focus();
+}
+
+// ---------------------------------------------------------------- enrutador
 
 async function route() {
     const current = session.get();
@@ -60,16 +97,20 @@ async function route() {
     }
     $('login-screen').hidden = true;
     $('app-shell').hidden = false;
+    closeNav();
 
     const path = (window.location.hash.replace(/^#\/?/, '') || 'inicio').split('?')[0];
     const target = ROUTES.find((r) => r.path === path && r.roles.includes(current.role))
         || ROUTES.find((r) => r.path === 'inicio');
-    document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.path === target.path));
+    document.querySelectorAll('#nav .nav__link').forEach((a) =>
+        a.classList.toggle('nav__link--active', a.dataset.path === target.path));
 
     const view = $('view');
     const actions = $('view-actions');
-    view.innerHTML = '<div class="empty">Cargando…</div>';
+    view.innerHTML = skeleton(6);
     actions.innerHTML = '';
+    $('view-subtitle').textContent = target.description || '';
+    window.scrollTo({ top: 0 });
     const ctx = {
         session: current,
         view,
@@ -81,13 +122,27 @@ async function route() {
         await target.render(ctx);
     } catch (error) {
         if (error.status !== 401) {
-            view.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+            view.innerHTML = `<div class="card"><div class="empty"><span class="empty__icon">${icon('alert', 24)}</span><strong>No se pudo cargar esta sección</strong><span>${esc(error.message)}</span></div></div>`;
             toastError(error);
         }
     }
 }
 
+// ---------------------------------------------------------------- arranque
+
 function start() {
+    $('menu-btn').innerHTML = icon('menu', 20);
+    $('logout-btn').innerHTML = `${icon('logout', 17)}<span>Cerrar sesión</span>`;
+    paintThemeButton();
+
+    $('hero-features').innerHTML = HERO_FEATURES.map(([ic, text], i) =>
+        `<li style="--i:${i}">${icon(ic, 18)}<span>${esc(text)}</span></li>`).join('');
+    $('demo-users').innerHTML = DEMO_USERS.map((d) => `
+        <button type="button" class="demo-user ${d.tone}" data-user="${d.user}" data-pass="${d.pass}">
+            <span class="stat__icon" style="width:2rem;height:2rem;border-radius:.6rem">${icon(d.icon, 16)}</span>
+            <span><strong>${d.user}</strong><small>${ROLE_LABELS[d.role]}</small></span>
+        </button>`).join('');
+
     const current = session.get();
     if (current) buildNav(current);
 
@@ -96,31 +151,27 @@ function start() {
         const form = e.target;
         const errorBox = $('login-error');
         errorBox.hidden = true;
-        const button = form.querySelector('button[type="submit"]');
-        button.disabled = true;
         try {
-            const login = await api.login(form.username.value.trim(), form.password.value);
+            const login = await withLoading(form.querySelector('button[type="submit"]'),
+                () => api.login(form.username.value.trim(), form.password.value));
             const saved = session.set(login);
             form.reset();
             buildNav(saved);
             window.location.hash = '#/inicio';
             route();
         } catch (error) {
-            errorBox.textContent = error.message;
+            errorBox.innerHTML = `${icon('alert', 18)}<span>${esc(error.message)}</span>`;
             errorBox.hidden = false;
-        } finally {
-            button.disabled = false;
         }
     });
 
-    document.querySelectorAll('[data-demo]').forEach((b) => {
-        b.addEventListener('click', () => {
-            const [user, pass] = b.dataset.demo.split(':');
-            const form = $('login-form');
-            form.username.value = user;
-            form.password.value = pass;
-            form.requestSubmit();
-        });
+    $('demo-users').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-user]');
+        if (!b) return;
+        const form = $('login-form');
+        form.username.value = b.dataset.user;
+        form.password.value = b.dataset.pass;
+        form.requestSubmit();
     });
 
     $('logout-btn').addEventListener('click', () => {
@@ -128,11 +179,20 @@ function start() {
         window.location.hash = '';
         showLogin();
     });
+    $('theme-btn').addEventListener('click', toggleTheme);
+    $('menu-btn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+    $('scrim').addEventListener('click', closeNav);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNav(); });
+
+    // La barra superior muestra un borde solo cuando se ha hecho scroll
+    window.addEventListener('scroll', () => {
+        $('topbar').classList.toggle('topbar--scrolled', window.scrollY > 4);
+    }, { passive: true });
 
     window.addEventListener('session-expired', () => {
         showLogin();
         const errorBox = $('login-error');
-        errorBox.textContent = 'Tu sesión venció o el token no es válido. Inicia sesión de nuevo.';
+        errorBox.innerHTML = `${icon('clock', 18)}<span>Tu sesión venció o el token no es válido. Inicia sesión de nuevo.</span>`;
         errorBox.hidden = false;
     });
 

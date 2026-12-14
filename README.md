@@ -234,17 +234,35 @@ CoWorkHub/
 
 Arquitectura por capas: **presentación → negocio → persistencia**. Los controladores solo reciben y validan DTOs (`@Valid`) y delegan; los servicios tienen las reglas y las transacciones (`@Transactional`); los repositorios cargan las relaciones con `@EntityGraph` / `join fetch` para evitar N+1. Todas las relaciones son `LAZY` y `open-in-view` está desactivado.
 
+## Diseño del frontend
+
+El frontend aplica los temas de CSS y JavaScript del curso:
+
+| Tema | Dónde se usa |
+|---|---|
+| Selectores, BEM y pseudoclases (`:is`, `:where`, `:has`, `:not`, `:focus-visible`, `:nth-child`) | Todo `styles.css` usa BEM (`nav__link--active`, `card__header`…); `:has()` marca campos inválidos sin JavaScript |
+| At-rules (`@media`, `@supports`, `@keyframes`) | Diseño responsive, desenfoque de la barra superior solo si el navegador lo soporta, animaciones |
+| Tipografía y modelo de cajas | Jerarquía clara de títulos, `line-height`, tablas con encabezado diferenciado y filas resaltadas |
+| Unidades relativas y Flexbox | `rem`, `vh`, `clamp()` para títulos fluidos; barras de filtros y acciones con `flex-wrap` y `gap` |
+| Grid y responsive (mobile first) | Layout con `grid-template-areas`, tarjetas con `repeat(auto-fit, minmax())`; menú lateral tipo cajón en móvil y tablas que se convierten en tarjetas |
+| Transiciones y animaciones | Tarjetas que se elevan con `:hover`, entrada escalonada (`animation-delay`), esqueletos de carga (`shimmer`), toasts con barra de tiempo (`linear`) y entrada con rebote (`cubic-bezier`), formas decorativas con animación infinita; respeta `prefers-reduced-motion` |
+| DOM, clases y eventos | Tema claro/oscuro con `classList`/`dataset` guardado en `localStorage`; filtros que se aplican al escribir; contadores animados; total de servicios en vivo al reservar |
+
 ## Evidencias
 
 Capturas del frontend en [`docs/evidencias`](docs/evidencias):
 
 | Pantalla | Archivo |
 |---|---|
-| Panel del administrador | `01-panel-admin.jpg` |
-| Error de regla de negocio en el formulario (RN-06) | `02-error-rn06.jpg` |
-| Reserva creada con su costo | `03-reserva-creada.jpg` |
-| Detalle de reserva con servicios, confirmada | `04-detalle-reserva.jpg` |
-| Catálogo de salas | `05-salas.jpg` |
-| Panel de un miembro con su consumo de horas | `06-panel-miembro.jpg` |
+| Inicio de sesión con usuarios de prueba | `01-login.jpg` |
+| Panel del administrador (tema oscuro) | `02-panel-admin-oscuro.jpg` |
+| Reservas con filtros por estado | `03-reservas.jpg` |
+| Detalle de reserva con servicios y política de cancelación | `04-detalle-reserva.jpg` |
+| Búsqueda de salas libres en tres pasos | `05-buscar-salas.jpg` |
+| Confirmación con servicios y total en vivo | `06-confirmar-reserva.jpg` |
+| Reserva creada con su costo | `07-reserva-creada.jpg` |
+| Panel de un miembro con sus horas del mes | `08-panel-miembro.jpg` |
+| Consumo mensual de horas | `09-consumo.jpg` |
+| Vista móvil: tabla como tarjetas | `10-movil.jpg` |
 
 Las pruebas de la API se verifican ejecutando la colección Postman descrita arriba.

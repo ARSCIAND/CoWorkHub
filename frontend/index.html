@@ -3,48 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CoWorkHub: reservas de salas y gestión de la red de coworking">
     <title>CoWorkHub</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23256f5c'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>CH</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%230f7b63'/><stop offset='1' stop-color='%2314b8a6'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><text x='16' y='21' font-size='13' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>CH</text></svg>">
+    <!-- Aplica el tema guardado antes de pintar, para que no parpadee -->
+    <script>
+        (function () {
+            var saved = localStorage.getItem('coworkhub.theme');
+            var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<!-- Pantalla de inicio de sesión -->
+<!-- ============ Inicio de sesión ============ -->
 <section id="login-screen" class="login-screen" hidden>
-    <div class="login-card">
-        <div class="brand brand--large">
-            <span class="brand__logo">CH</span>
-            <div>
-                <h1>CoWorkHub</h1>
-                <p>Gestión de la red de coworking</p>
+    <aside class="login-hero">
+        <span class="blob blob--1"></span>
+        <span class="blob blob--2"></span>
+        <span class="blob blob--3"></span>
+        <div class="login-hero__content">
+            <div class="brand brand--large">
+                <span class="brand__logo">CH</span>
+                <div><strong style="font-size:1.25rem">CoWorkHub</strong></div>
+            </div>
+            <h2>Tu espacio de trabajo, reservado en segundos.</h2>
+            <p>Busca salas libres, reserva por horas y controla las horas de tu plan desde un solo lugar.</p>
+            <ul class="login-hero__features" id="hero-features"></ul>
+        </div>
+    </aside>
+
+    <div class="login-panel">
+        <div class="login-card">
+            <div class="brand brand--large">
+                <span class="brand__logo">CH</span>
+                <div><strong>CoWorkHub</strong><small>Red de coworking</small></div>
+            </div>
+            <div class="login-card__title">
+                <h1>Bienvenido de nuevo</h1>
+                <p>Ingresa con tu usuario para continuar.</p>
+            </div>
+            <form id="login-form" class="form" autocomplete="on">
+                <label class="field">
+                    <span>Usuario</span>
+                    <input name="username" required autocomplete="username" placeholder="Tu usuario">
+                </label>
+                <label class="field">
+                    <span>Contraseña</span>
+                    <input name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+                </label>
+                <p class="form-error" id="login-error" hidden></p>
+                <button class="btn btn--primary btn--block btn--lg" type="submit">Iniciar sesión</button>
+            </form>
+            <div class="demo-users">
+                <span class="demo-users__label">Entrar con un usuario de prueba</span>
+                <div class="demo-users__grid" id="demo-users"></div>
             </div>
         </div>
-        <form id="login-form" class="form" autocomplete="on">
-            <label class="field">
-                <span>Usuario</span>
-                <input name="username" required autocomplete="username" placeholder="admin">
-            </label>
-            <label class="field">
-                <span>Contraseña</span>
-                <input name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
-            </label>
-            <p class="form-error" id="login-error" hidden></p>
-            <button class="btn btn--primary btn--block" type="submit">Iniciar sesión</button>
-        </form>
-        <details class="demo-users">
-            <summary>Usuarios de prueba</summary>
-            <ul>
-                <li><button type="button" data-demo="admin:admin123"><b>admin</b> / admin123 · ADMIN</button></li>
-                <li><button type="button" data-demo="recepcion:recep123"><b>recepcion</b> / recep123 · RECEPTIONIST</button></li>
-                <li><button type="button" data-demo="ana:ana123"><b>ana</b> / ana123 · MEMBER</button></li>
-                <li><button type="button" data-demo="carlos:carlos123"><b>carlos</b> / carlos123 · MEMBER</button></li>
-            </ul>
-        </details>
     </div>
 </section>
 
-<!-- Aplicación -->
+<!-- ============ Aplicación ============ -->
 <div id="app-shell" class="shell" hidden>
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
         <div class="brand">
             <span class="brand__logo">CH</span>
             <div>
@@ -52,21 +74,30 @@
                 <small id="sidebar-role"></small>
             </div>
         </div>
-        <nav id="nav" class="nav"></nav>
+        <nav id="nav" class="nav" aria-label="Menú principal"></nav>
         <div class="sidebar__footer">
             <div class="user-chip">
-                <span class="user-chip__avatar" id="user-avatar"></span>
+                <span class="avatar" id="user-avatar"></span>
                 <div>
                     <strong id="user-name"></strong>
                     <small id="user-role"></small>
                 </div>
             </div>
-            <button class="btn btn--ghost btn--block" id="logout-btn" type="button">Cerrar sesión</button>
+            <div class="sidebar__actions">
+                <button class="btn btn--icon theme-toggle" id="theme-btn" type="button" aria-label="Cambiar tema" title="Cambiar tema claro/oscuro"></button>
+                <button class="btn btn--ghost" id="logout-btn" type="button"></button>
+            </div>
         </div>
     </aside>
+    <div class="scrim" id="scrim"></div>
+
     <main class="main">
-        <header class="topbar">
-            <h2 id="view-title">Inicio</h2>
+        <header class="topbar" id="topbar">
+            <button class="btn btn--ghost btn--icon menu-btn" id="menu-btn" type="button" aria-label="Abrir menú"></button>
+            <div class="topbar__titles">
+                <h2 id="view-title">Inicio</h2>
+                <p class="topbar__subtitle" id="view-subtitle"></p>
+            </div>
             <div id="view-actions" class="topbar__actions"></div>
         </header>
         <div id="view" class="view"></div>

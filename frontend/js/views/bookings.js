@@ -1,94 +1,136 @@
 import { api } from '../api.js';
+import { icon, roomIcon } from '../icons.js';
 import {
-    STATUS_LABELS, badge, confirmDialog, esc, fmtDate, fmtMoney, fmtTime, openModal, table, toast, toastError,
+    BOOKING_STATUSES, STATUS_LABELS, badge, confirmDialog, esc, fmtMoney, fmtTime, openModal, relativeDay,
+    table, toast, toastError, withLoading,
 } from '../ui.js';
 
 const isStaff = (session) => session.role !== 'MEMBER';
 
-/** Columnas comunes de las tablas de reservas. */
-export function bookingColumns(session, withActions = true) {
+/** Columnas de la tabla de reservas. */
+export function bookingColumns(session) {
     const cols = [
-        { label: '#', render: (b) => `<span class="muted">${b.id}</span>` },
-        { label: 'Fecha', render: (b) => `<strong>${esc(fmtDate(b.startTime))}</strong><br><span class="muted">${fmtTime(b.startTime)} – ${fmtTime(b.endTime)}</span>` },
-        { label: 'Sala', render: (b) => `${esc(b.roomName)}<br><span class="muted">${esc(b.locationName)}</span>` },
+        {
+            label: 'Sala', render: (b) => `
+                <div class="cell-with-icon">
+                    <span class="cell-icon">${icon(roomIcon(b.roomType), 17)}</span>
+                    <div><span class="cell-main">${esc(b.roomName)}</span><span class="cell-sub">${esc(b.locationName)} · #${b.id}</span></div>
+                </div>`,
+        },
+        { label: 'Fecha', render: (b) => `<span class="cell-main">${esc(relativeDay(b.startTime))}</span><span class="cell-sub">${fmtTime(b.startTime)} – ${fmtTime(b.endTime)}</span>` },
     ];
     if (isStaff(session)) cols.push({ label: 'Miembro', render: (b) => esc(b.memberName) });
     cols.push(
         { label: 'Estado', render: (b) => badge(b.status) },
-        { label: 'Total', className: 'num', render: (b) => fmtMoney(b.totalCost) },
+        { label: 'Total', className: 'num', render: (b) => `<span class="cell-main">${fmtMoney(b.totalCost)}</span>` },
+        { label: '', className: 'actions', render: (b) => `<button class="btn btn--sm" data-detail="${b.id}">${icon('eye', 15)} Ver</button>` },
     );
-    if (withActions) {
-        cols.push({ label: '', className: 'actions', render: (b) => `<button class="btn btn--sm" data-detail="${b.id}">Ver detalle</button>` });
-    }
     return cols;
 }
 
-/** Vista de reservas con filtros y detalle. */
+/** Vista de reservas: chips de estado con contadores y filtros que se aplican al instante. */
 export async function renderBookings(ctx) {
     const { session } = ctx;
-    ctx.setTitle(isStaff(session) ? 'Reservas' : 'Mis reservas');
-    ctx.setActions('<a class="btn btn--primary" href="#/nueva-reserva">+ Nueva reserva</a>');
+    const staff = isStaff(session);
+    ctx.setTitle(staff ? 'Reservas' : 'Mis reservas');
+    ctx.setActions(`<a class="btn btn--primary" href="#/nueva-reserva">${icon('plus', 17)} Nueva reserva</a>`);
 
-    const filters = { estado: '', miembroId: '', salaId: '', fecha: '' };
-    const card = document.createElement('div');
-    card.className = 'card';
-    ctx.view.replaceChildren(card);
+    const initialStatus = new URLSearchParams(window.location.hash.split('?')[1] || '').get('estado') || '';
+    const filters = { estado: BOOKING_STATUSES.includes(initialStatus) ? initialStatus : '', miembroId: '', salaId: '', fecha: '', texto: '' };
 
     const [members, rooms] = await Promise.all([
-        isStaff(session) ? api.list('miembros') : Promise.resolve([]),
+        staff ? api.list('miembros') : Promise.resolve([]),
         api.list('salas'),
     ]);
+    const roomTypes = new Map(rooms.map((r) => [r.id, r.type]));
 
-    async function load() {
-        try {
-            const params = isStaff(session)
-                ? { miembroId: filters.miembroId, salaId: filters.salaId, fecha: filters.fecha, estado: filters.estado }
-                : { miembroId: session.memberId, salaId: filters.salaId, fecha: filters.fecha, estado: filters.estado };
-            const rows = await api.bookings(params);
-            card.innerHTML = `
-                <div class="card__header">
-                    <form class="filters" data-filters>
-                        <label class="field"><span>Estado</span>
-                            <select name="estado"><option value="">Todos</option>
-                                ${Object.keys(STATUS_LABELS).filter((s) => !['ACTIVE', 'SUSPENDED'].includes(s)).map((s) =>
-                                    `<option value="${s}" ${filters.estado === s ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
-                            </select>
-                        </label>
-                        ${isStaff(session) ? `
-                        <label class="field"><span>Miembro</span>
-                            <select name="miembroId"><option value="">Todos</option>
-                                ${members.map((m) => `<option value="${m.id}" ${String(m.id) === filters.miembroId ? 'selected' : ''}>${esc(m.fullName)}</option>`).join('')}
-                            </select>
-                        </label>` : ''}
-                        <label class="field"><span>Sala</span>
-                            <select name="salaId"><option value="">Todas</option>
-                                ${rooms.map((r) => `<option value="${r.id}" ${String(r.id) === filters.salaId ? 'selected' : ''}>${esc(r.name)} · ${esc(r.locationName)}</option>`).join('')}
-                            </select>
-                        </label>
-                        <label class="field"><span>Fecha</span><input type="date" name="fecha" value="${esc(filters.fecha)}"></label>
-                        <button class="btn" type="button" data-clear>Limpiar</button>
-                    </form>
-                    <span class="muted">${rows.length} reservas</span>
-                </div>
-                ${table(bookingColumns(session), rows, 'No hay reservas con ese filtro')}`;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+        <div class="segmented" role="group" aria-label="Filtrar por estado" data-status></div>
+        <form class="toolbar" data-filters>
+            <label class="field"><span>Buscar</span>
+                <span class="input-icon">${icon('search', 16)}<input name="texto" placeholder="${staff ? 'Sala, sede o miembro' : 'Sala o sede'}" autocomplete="off"></span>
+            </label>
+            ${staff ? `<label class="field"><span>Miembro</span>
+                <select name="miembroId"><option value="">Todos</option>
+                    ${members.map((m) => `<option value="${m.id}">${esc(m.fullName)}</option>`).join('')}
+                </select></label>` : ''}
+            <label class="field"><span>Sala</span>
+                <select name="salaId"><option value="">Todas</option>
+                    ${rooms.map((r) => `<option value="${r.id}">${esc(r.name)} · ${esc(r.locationName)}</option>`).join('')}
+                </select></label>
+            <label class="field"><span>Fecha</span><input type="date" name="fecha"></label>
+            <button class="btn btn--ghost" type="reset">${icon('x', 15)} Limpiar</button>
+        </form>
+        <div data-list></div>`;
+    ctx.view.replaceChildren(card);
 
-            const form = card.querySelector('[data-filters]');
-            form.querySelectorAll('select, input').forEach((el) => {
-                el.onchange = () => { filters[el.name] = el.value; load(); };
-            });
-            form.querySelector('[data-clear]').onclick = () => {
-                Object.keys(filters).forEach((k) => { filters[k] = ''; });
-                load();
-            };
-            card.querySelectorAll('[data-detail]').forEach((b) => {
-                b.onclick = () => showBookingDetail(Number(b.dataset.detail), session, load);
-            });
-        } catch (error) {
-            card.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
-        }
+    const statusBox = card.querySelector('[data-status]');
+    const list = card.querySelector('[data-list]');
+    const form = card.querySelector('[data-filters]');
+    let all = [];
+
+    // Se consulta a la API solo por miembro (o todas); el resto de filtros se aplica en el navegador al instante.
+    async function fetchBookings() {
+        list.innerHTML = '<div class="skeleton">' + '<div class="skeleton__line"></div>'.repeat(5) + '</div>';
+        const memberId = staff ? filters.miembroId : session.memberId;
+        all = (await api.bookings(memberId ? { miembroId: memberId } : {}))
+            .map((b) => ({ ...b, roomType: roomTypes.get(b.roomId) }));
+        paint();
     }
 
-    await load();
+    function paint() {
+        const text = filters.texto.toLowerCase();
+        const base = all.filter((b) =>
+            (!filters.salaId || String(b.roomId) === filters.salaId)
+            && (!filters.fecha || b.startTime.startsWith(filters.fecha))
+            && (!text || `${b.roomName} ${b.locationName} ${b.memberName}`.toLowerCase().includes(text)));
+        const rows = base.filter((b) => !filters.estado || b.status === filters.estado);
+
+        statusBox.innerHTML = ['', ...BOOKING_STATUSES].map((s) => {
+            const n = s ? base.filter((b) => b.status === s).length : base.length;
+            return `<button type="button" data-s="${s}" aria-pressed="${filters.estado === s}">${s ? STATUS_LABELS[s] + 's' : 'Todas'} <span class="count">${n}</span></button>`;
+        }).join('');
+        statusBox.querySelectorAll('[data-s]').forEach((b) => {
+            b.onclick = () => { filters.estado = b.dataset.s; paint(); };
+        });
+
+        const anyFilter = filters.estado || filters.salaId || filters.fecha || filters.texto || filters.miembroId;
+        list.innerHTML = table(bookingColumns(session), rows, anyFilter
+            ? { title: 'Ninguna reserva coincide', text: 'Prueba con otros filtros o límpialos.', icon: 'filter' }
+            : { title: 'Todavía no hay reservas', text: 'Crea la primera desde «Nueva reserva».', icon: 'calendar' });
+        list.querySelectorAll('[data-detail]').forEach((b) => {
+            b.onclick = () => showBookingDetail(Number(b.dataset.detail), session, fetchBookings);
+        });
+    }
+
+    form.addEventListener('input', (e) => {
+        const el = e.target;
+        if (!el.name) return;
+        filters[el.name] = el.value.trim();
+        if (el.name === 'miembroId') fetchBookings(); else paint();
+    });
+    form.addEventListener('reset', () => {
+        setTimeout(() => {
+            const memberChanged = filters.miembroId !== '';
+            Object.assign(filters, { estado: '', miembroId: '', salaId: '', fecha: '', texto: '' });
+            if (memberChanged) fetchBookings(); else paint();
+        });
+    });
+
+    await fetchBookings();
+}
+
+/** Explica qué pasa si se cancela ahora (RN-08), para que la persona decida con la información a la vista. */
+function cancellationInfo(b) {
+    const hours = (new Date(b.startTime) - new Date()) / 3600000;
+    if (hours >= 24) return { can: true, fee: 0, text: 'Si cancelas ahora no hay cargo y las horas vuelven a tu plan.' };
+    if (hours >= 2) {
+        const fee = Number(b.roomCost) * 0.5;
+        return { can: true, fee, text: `Faltan menos de 24 h: cancelar tiene un cargo del 50 % de la sala (${fmtMoney(fee)}).` };
+    }
+    return { can: false, text: 'Faltan menos de 2 horas para el inicio: la reserva ya no se puede cancelar.' };
 }
 
 /** Modal con el detalle de una reserva, sus servicios y las acciones permitidas. */
@@ -105,90 +147,111 @@ export async function showBookingDetail(id, session, onChange = () => {}) {
         title: `Reserva #${id}`,
         wide: true,
         async render(body, close) {
-            async function refresh(booking) {
-                const b = booking || await api.booking(id);
+            body.innerHTML = '<div class="skeleton">' + '<div class="skeleton__line"></div>'.repeat(6) + '</div>';
+
+            function paint(b) {
                 const pending = b.status === 'PENDING';
-                const canCancel = b.status === 'PENDING' || b.status === 'CONFIRMED';
+                const active = b.status === 'PENDING' || b.status === 'CONFIRMED';
+                const cancel = active ? cancellationInfo(b) : null;
+                const staff = isStaff(session);
+                const date = new Date(b.startTime).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
                 body.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+                        <div class="cell-with-icon">
+                            <span class="room-card__icon">${icon('calendar', 20)}</span>
+                            <div><strong style="font-size:1.05rem">${esc(b.roomName)}</strong><span class="cell-sub">${esc(b.locationName)}</span></div>
+                        </div>
+                        ${badge(b.status)}
+                    </div>
                     <dl class="detail-grid">
-                        <div><dt>Estado</dt><dd>${badge(b.status)}</dd></div>
-                        <div><dt>Miembro</dt><dd>${esc(b.memberName)}</dd></div>
-                        <div><dt>Sala</dt><dd>${esc(b.roomName)} · ${esc(b.locationName)}</dd></div>
-                        <div><dt>Fecha</dt><dd>${esc(fmtDate(b.startTime))}</dd></div>
+                        <div><dt>Fecha</dt><dd>${esc(date)}</dd></div>
                         <div><dt>Horario</dt><dd>${fmtTime(b.startTime)} – ${fmtTime(b.endTime)}</dd></div>
+                        <div><dt>Miembro</dt><dd>${esc(b.memberName)}</dd></div>
                         <div><dt>Asistentes</dt><dd>${esc(b.attendees)}</dd></div>
                     </dl>
-                    <div class="card">
-                        <div class="card__header"><h3>Servicios adicionales</h3>
-                            ${pending ? '<span class="muted">Se pueden cambiar mientras la reserva está pendiente</span>' : ''}</div>
-                        ${table([
-                            { label: 'Servicio', render: (i) => esc(i.serviceName) },
-                            { label: 'Cantidad', className: 'num', render: (i) => esc(i.quantity) },
-                            { label: 'Precio aplicado', className: 'num', render: (i) => fmtMoney(i.appliedUnitPrice) },
-                            { label: 'Subtotal', className: 'num', render: (i) => fmtMoney(i.subtotal) },
-                            ...(pending ? [{ label: '', className: 'actions', render: (i) => `<button class="btn btn--sm btn--danger" data-rm="${i.serviceId}">Quitar</button>` }] : []),
-                        ], b.items, 'Sin servicios adicionales')}
+
+                    <div>
+                        <h4 style="margin-bottom:.4rem">Servicios adicionales</h4>
+                        ${b.items.length ? b.items.map((i) => `
+                            <div class="service-row">
+                                <div><strong>${esc(i.serviceName)}</strong><small>${esc(i.quantity)} × ${fmtMoney(i.appliedUnitPrice)}</small></div>
+                                <div style="display:flex;gap:.6rem;align-items:center">
+                                    <strong>${fmtMoney(i.subtotal)}</strong>
+                                    ${pending ? `<button class="btn btn--sm btn--ghost btn--danger" data-rm="${i.serviceId}" aria-label="Quitar ${esc(i.serviceName)}">${icon('trash', 15)}</button>` : ''}
+                                </div>
+                            </div>`).join('') : '<p class="muted">Sin servicios adicionales.</p>'}
                         ${pending ? `
-                        <form class="card__body filters" data-add>
-                            <label class="field"><span>Servicio</span>
+                        <form class="toolbar" style="padding:.75rem 0 0" data-add>
+                            <label class="field"><span>Agregar servicio</span>
                                 <select name="serviceId">${services.map((s) => `<option value="${s.id}">${esc(s.name)} · ${fmtMoney(s.unitPrice)}</option>`).join('')}</select>
                             </label>
-                            <label class="field" style="min-width:100px"><span>Cantidad</span><input type="number" name="quantity" min="1" max="100" value="1"></label>
-                            <button class="btn" type="submit">Agregar</button>
-                        </form>` : ''}
+                            <label class="field" style="min-width:7rem;flex:0"><span>Cantidad</span><input type="number" name="quantity" min="1" max="100" value="1"></label>
+                            <button class="btn" type="submit">${icon('plus', 15)} Agregar</button>
+                        </form>` : (active ? '<p class="muted" style="font-size:.85rem">Los servicios solo se pueden cambiar mientras la reserva está pendiente.</p>' : '')}
                     </div>
-                    <div class="totals">
-                        <span class="muted">Sala: ${fmtMoney(b.roomCost)} · Servicios: ${fmtMoney(b.servicesCost)}${Number(b.cancellationFee) > 0 ? ` · Cargo por cancelación: ${fmtMoney(b.cancellationFee)}` : ''}</span>
-                        <strong>Total ${fmtMoney(b.totalCost)}</strong>
+
+                    <div class="summary">
+                        <div class="summary__row"><span>Sala</span><span>${fmtMoney(b.roomCost)}</span></div>
+                        <div class="summary__row"><span>Servicios</span><span>${fmtMoney(b.servicesCost)}</span></div>
+                        ${Number(b.cancellationFee) > 0 ? `<div class="summary__row summary__row--fee"><span>Cargo por cancelación</span><span>${fmtMoney(b.cancellationFee)}</span></div>` : ''}
+                        <div class="summary__row summary__row--total"><span>Total</span><span>${fmtMoney(b.totalCost)}</span></div>
                     </div>
+
+                    ${cancel ? `<div class="callout ${cancel.fee > 0 || !cancel.can ? 'callout--warning' : ''}">${icon('info', 18)}<span>${esc(cancel.text)}</span></div>` : ''}
+
                     <div class="form-actions">
-                        ${isStaff(session) && pending ? '<button class="btn btn--primary" data-act="confirmar">Confirmar</button>' : ''}
-                        ${isStaff(session) && b.status === 'CONFIRMED' ? '<button class="btn btn--primary" data-act="completar">Marcar completada</button>' : ''}
-                        ${canCancel ? '<button class="btn btn--danger" data-act="cancelar">Cancelar reserva</button>' : ''}
-                        <button class="btn" data-close>Cerrar</button>
+                        ${cancel && cancel.can ? `<button class="btn btn--danger" data-act="cancelar">${icon('x', 16)} Cancelar reserva</button>` : ''}
+                        <span style="flex:1"></span>
+                        ${staff && pending ? `<button class="btn btn--primary" data-act="confirmar">${icon('check', 16)} Confirmar</button>` : ''}
+                        ${staff && b.status === 'CONFIRMED' ? `<button class="btn btn--primary" data-act="completar">${icon('star', 16)} Marcar completada</button>` : ''}
+                        <button class="btn btn--ghost" data-close>Cerrar</button>
                     </div>`;
 
                 body.querySelector('[data-close]').onclick = close;
                 body.querySelectorAll('[data-rm]').forEach((btn) => {
-                    btn.onclick = async () => {
+                    btn.onclick = () => withLoading(btn, async () => {
                         try {
-                            refresh(await api.removeService(id, Number(btn.dataset.rm)));
-                            toast('Servicio quitado; costo recalculado', 'success');
+                            paint(await api.removeService(id, Number(btn.dataset.rm)));
+                            toast('Servicio quitado', 'success', 'El costo se recalculó');
                             onChange();
                         } catch (error) { toastError(error); }
-                    };
+                    });
                 });
                 const add = body.querySelector('[data-add]');
                 if (add) {
-                    add.onsubmit = async (e) => {
+                    add.onsubmit = (e) => {
                         e.preventDefault();
-                        try {
-                            refresh(await api.addService(id, Number(add.serviceId.value), Number(add.quantity.value)));
-                            toast('Servicio agregado; costo recalculado', 'success');
-                            onChange();
-                        } catch (error) { toastError(error); }
+                        withLoading(add.querySelector('[type=submit]'), async () => {
+                            try {
+                                paint(await api.addService(id, Number(add.serviceId.value), Number(add.quantity.value)));
+                                toast('Servicio agregado', 'success', 'El costo se recalculó');
+                                onChange();
+                            } catch (error) { toastError(error); }
+                        });
                     };
                 }
                 body.querySelectorAll('[data-act]').forEach((btn) => {
                     btn.onclick = async () => {
                         const action = btn.dataset.act;
-                        if (action === 'cancelar' && !(await confirmDialog(
-                            'Con 24 h o más de anticipación no hay cargo. Entre 24 h y 2 h se cobra el 50 % del costo de la sala. ¿Cancelar la reserva?',
-                            { confirmText: 'Sí, cancelar', danger: true }))) return;
-                        try {
-                            const updated = await api.bookingAction(id, action);
-                            const msg = action === 'cancelar'
-                                ? `Reserva cancelada. Cargo: ${fmtMoney(updated.cancellationFee)}`
-                                : `Reserva ${STATUS_LABELS[updated.status].toLowerCase()}`;
-                            toast(msg, 'success');
-                            refresh(updated);
-                            onChange();
-                        } catch (error) { toastError(error); }
+                        if (action === 'cancelar' && !(await confirmDialog('¿Seguro que quieres cancelar esta reserva?', {
+                            title: 'Cancelar reserva', confirmText: 'Sí, cancelar', danger: true, detail: cancel.text,
+                        }))) return;
+                        await withLoading(btn, async () => {
+                            try {
+                                const updated = await api.bookingAction(id, action);
+                                toast(action === 'cancelar' ? 'Reserva cancelada' : `Reserva ${STATUS_LABELS[updated.status].toLowerCase()}`, 'success',
+                                    action === 'cancelar' ? `Cargo: ${fmtMoney(updated.cancellationFee)}` : '');
+                                paint(updated);
+                                onChange();
+                            } catch (error) { toastError(error); }
+                        });
                     };
                 });
             }
+
             try {
-                await refresh();
+                paint(await api.booking(id));
             } catch (error) {
                 close();
                 toastError(error);
@@ -196,3 +259,4 @@ export async function showBookingDetail(id, session, onChange = () => {}) {
         },
     });
 }
+
