@@ -139,44 +139,6 @@ export const CATALOGS = {
             { name: 'overageDiscount', label: 'Descuento horas extra (%)', type: 'number', min: 0, max: 100, step: '0.5', required: true },
             { name: 'maxActiveBookings', label: 'Máximo de reservas activas', type: 'number', min: 1, required: true },
         ],
-        /** Tarjetas tipo "precios": se comparan de un vistazo; se marca el plan del miembro o el más usado. */
-        async loadExtra(ctx) {
-            if (ctx.session.role === 'MEMBER') {
-                const me = ctx.session.memberId ? await api.get('miembros', ctx.session.memberId).catch(() => null) : null;
-                return { myPlanId: me ? me.planId : null, members: null };
-            }
-            const members = await api.list('miembros').catch(() => []);
-            return { myPlanId: null, members };
-        },
-        cards: (rows, { isAdmin, extra }) => {
-            const maxHours = Math.max(...rows.map((p) => p.includedHoursPerMonth), 1);
-            const counts = extra.members
-                ? Object.fromEntries(rows.map((p) => [p.id, extra.members.filter((m) => m.planId === p.id).length])) : null;
-            // "El más usado" solo si un plan tiene estrictamente más miembros que los demás
-            const top = counts ? Math.max(...Object.values(counts)) : 0;
-            const leaders = counts ? rows.filter((p) => counts[p.id] === top) : [];
-            const popular = top > 0 && leaders.length === 1 ? leaders[0] : null;
-            return rows.map((p, i) => {
-                const mine = extra.myPlanId === p.id;
-                const flag = mine ? 'Tu plan' : (popular && popular.id === p.id ? 'El más usado' : '');
-                return `
-                <article class="card plan-card ${flag ? 'plan-card--featured' : ''}" style="--i:${i}">
-                    ${flag ? `<span class="plan-card__flag">${icon(mine ? 'check' : 'star', 13)} ${flag}</span>` : ''}
-                    <header><span class="plan-card__icon">${icon('star', 20)}</span><h3>${esc(p.name)}</h3></header>
-                    <div class="plan-card__hero"><strong>${esc(p.includedHoursPerMonth)}</strong><span>horas incluidas<br>cada mes</span></div>
-                    <div class="plan-card__meter"><span style="--w:${(p.includedHoursPerMonth / maxHours) * 100}%"></span></div>
-                    <ul class="plan-card__features">
-                        <li>${icon('check', 16)} <span><b>${esc(Number(p.overageDiscount))} %</b> de descuento en horas extra</span></li>
-                        <li>${icon('check', 16)} <span>Hasta <b>${esc(p.maxActiveBookings)}</b> reservas activas a la vez</span></li>
-                        <li>${icon('check', 16)} <span>Cancelación sin costo con 24 h</span></li>
-                    </ul>
-                    ${counts || isAdmin ? `<footer class="plan-card__foot">
-                        ${counts ? `<span class="muted">${inlineIcon('users', 13)} ${counts[p.id]} ${counts[p.id] === 1 ? 'miembro' : 'miembros'}</span>` : '<span></span>'}
-                        ${isAdmin ? `<span>${adminButtons(p)}</span>` : ''}
-                    </footer>` : ''}
-                </article>`;
-            }).join('');
-        },
     },
 };
 
