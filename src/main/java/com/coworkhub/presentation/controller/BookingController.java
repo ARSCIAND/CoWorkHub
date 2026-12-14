@@ -15,6 +15,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.coworkhub.security.AuthenticatedUser;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -60,11 +63,15 @@ public class BookingController {
                                     @ExampleObject(name = "RN-02", value = "{\"error\": \"La reserva debe durar entre 30 minutos y 8 horas, en múltiplos de 30 minutos (pediste 45 min)\", \"codigo\": \"RN-02\", \"timestamp\": \"2030-06-03T13:00:00Z\"}")
                             }))
     })
-    public ResponseEntity<BookingResponse> create(@Valid @RequestBody BookingCreateRequest request) {
-        if (request.memberId() == null) {
-            throw new InvalidRequestException("memberId es obligatorio");
+    @PreAuthorize("@ownership.canBookFor(authentication, #request.memberId())")
+    public ResponseEntity<BookingResponse> create(@Valid @RequestBody BookingCreateRequest request,
+                                                  @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
+        // Un MEMBER reserva siempre a su nombre; los empleados deben indicar el miembro.
+        Long memberId = user.isMember() ? user.memberId() : request.memberId();
+        if (memberId == null) {
+            throw new InvalidRequestException("memberId es obligatorio cuando reserva un ADMIN o RECEPTIONIST");
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(bookingService.create(request.memberId(), request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(bookingService.create(memberId, request));
     }
 
     @GetMapping("/{id}")
@@ -76,6 +83,7 @@ public class BookingController {
             @ApiResponse(responseCode = "404", description = "No existe",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
+    @PreAuthorize("@ownership.canAccessBooking(authentication, #id)")
     public BookingResponse findById(@Parameter(description = "Id de la reserva", example = "1") @PathVariable Long id) {
         return bookingService.findById(id);
     }
@@ -84,6 +92,7 @@ public class BookingController {
     @Operation(summary = "Listar reservas",
             description = "Filtros: ?miembroId= | ?salaId=&fecha= | ?estado=. Un MEMBER debe enviar su propio miembroId.")
     @ApiResponse(responseCode = "200", description = "Reservas que cumplen el filtro")
+    @PreAuthorize("@ownership.canListBookings(authentication, #memberId)")
     public List<BookingResponse> search(
             @Parameter(description = "Id del miembro", example = "1")
             @RequestParam(name = "miembroId", required = false) Long memberId,
@@ -103,6 +112,7 @@ public class BookingController {
             @ApiResponse(responseCode = "409", description = "RN-10: la reserva no está PENDING",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
+    @PreAuthorize("@ownership.canAccessBooking(authentication, #id)")
     public BookingResponse addService(@Parameter(description = "Id de la reserva", example = "3") @PathVariable Long id,
                                       @Valid @RequestBody BookingServiceRequest request) {
         return bookingService.addService(id, request);
@@ -117,6 +127,7 @@ public class BookingController {
             @ApiResponse(responseCode = "409", description = "RN-10: la reserva no está PENDING",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
+    @PreAuthorize("@ownership.canAccessBooking(authentication, #id)")
     public BookingResponse removeService(@Parameter(description = "Id de la reserva", example = "3") @PathVariable Long id,
                                          @Parameter(description = "Id del servicio", example = "2") @PathVariable("servicioId") Long serviceId) {
         return bookingService.removeService(id, serviceId);
@@ -129,6 +140,7 @@ public class BookingController {
             @ApiResponse(responseCode = "409", description = "RN-09: transición no permitida",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     public BookingResponse confirm(@Parameter(description = "Id de la reserva", example = "3") @PathVariable Long id) {
         return bookingService.confirm(id);
     }
@@ -141,6 +153,7 @@ public class BookingController {
             @ApiResponse(responseCode = "409", description = "RN-08 o RN-09: ya no se puede cancelar",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
+    @PreAuthorize("@ownership.canAccessBooking(authentication, #id)")
     public BookingResponse cancel(@Parameter(description = "Id de la reserva", example = "11") @PathVariable Long id) {
         return bookingService.cancel(id);
     }
@@ -152,6 +165,7 @@ public class BookingController {
             @ApiResponse(responseCode = "409", description = "RN-09: transición no permitida",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
     public BookingResponse complete(@Parameter(description = "Id de la reserva", example = "1") @PathVariable Long id) {
         return bookingService.complete(id);
     }

@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -45,6 +48,23 @@ public class GlobalExceptionHandler {
 
     public GlobalExceptionHandler(Clock clock) {
         this.clock = clock;
+    }
+
+    // ---------------------------------------------------------------- 401 / 403
+
+    /** Credenciales incorrectas en el login o autenticación fallida dentro de un controlador. */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex) {
+        String message = ex instanceof BadCredentialsException
+                ? "Usuario o contraseña incorrectos"
+                : "Debes iniciar sesión con un token válido";
+        return build(HttpStatus.UNAUTHORIZED, message, "NO_AUTENTICADO");
+    }
+
+    /** Rechazos de {@code @PreAuthorize}: por ejemplo, un MEMBER que pide datos de otro miembro. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
+        return build(HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta operación", "ACCESO_DENEGADO");
     }
 
     // ---------------------------------------------------------------- 409

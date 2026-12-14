@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -63,6 +64,7 @@ public class MemberController {
             @ApiResponse(responseCode = "404", description = "No existe",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
+    @PreAuthorize("@ownership.canAccessMember(authentication, #id)")
     public MemberResponse findById(@Parameter(description = "Id del miembro", example = "1") @PathVariable Long id) {
         return memberService.findById(id);
     }
@@ -133,6 +135,7 @@ public class MemberController {
             @ApiResponse(responseCode = "403", description = "Un MEMBER pidió el consumo de otro miembro",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
+    @PreAuthorize("@ownership.canAccessMember(authentication, #id)")
     public ConsumptionResponse consumption(
             @Parameter(description = "Id del miembro", example = "1") @PathVariable Long id,
             @Parameter(description = "Mes en formato yyyy-MM", example = "2026-12")
