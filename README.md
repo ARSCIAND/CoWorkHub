@@ -1,8 +1,37 @@
 # CoWorkHub
 
+<p>
+  <img alt="Java 21" src="https://img.shields.io/badge/Java-21-E76F00?logo=openjdk&logoColor=white">
+  <img alt="Spring Boot 4.1" src="https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white">
+  <img alt="MySQL 8" src="https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white">
+  <img alt="JWT" src="https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white">
+  <img alt="Pruebas" src="https://img.shields.io/badge/pruebas-22%20pasan-2EA44F">
+  <img alt="Frontend" src="https://img.shields.io/badge/Frontend-HTML%20%C2%B7%20CSS%20%C2%B7%20JS-F7DF1E?logo=javascript&logoColor=black">
+</p>
+
 Plataforma web para gestionar una red de espacios de coworking: sedes, salas, equipamiento, planes de membresía, miembros y **reservas por horas** con servicios adicionales, cálculo de costos, políticas de cancelación y control de acceso por roles.
 
 Proyecto final del curso **Spring Boot (R2)** de Campuslands. Integra los módulos 01 a 08: fundamentos, inyección de dependencias, JPA, relaciones, arquitectura por capas, documentación OpenAPI, manejo de excepciones y seguridad con JWT.
+
+![Panel del administrador en tema oscuro](docs/evidencias/02-panel-admin-oscuro.jpg)
+
+## Contenido
+
+- [Integrantes](#integrantes)
+- [Tecnologías](#tecnologías)
+- [Prerrequisitos](#prerrequisitos)
+- [Instalación](#instalación)
+- [Ejecución](#ejecución)
+- [Usuarios y roles](#usuarios-y-roles)
+- [Documentación de la API](#documentación-de-la-api)
+- [Reglas de negocio implementadas](#reglas-de-negocio-implementadas)
+- [Pruebas automáticas (JUnit 5 + Mockito)](#pruebas-automáticas-junit-5--mockito)
+- [Pruebas con Postman](#pruebas-con-postman)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Diseño del frontend](#diseño-del-frontend)
+- [Historial del proyecto](#historial-del-proyecto)
+- [Convención de commits](#convención-de-commits)
+- [Evidencias](#evidencias)
 
 ## Integrantes
 
@@ -287,21 +316,80 @@ El frontend tiene **tema claro, oscuro o del sistema** (selector en el login, en
 | Sedes en tarjetas | Indicador "Abierta / Cerrada" en vivo (punto con animación infinita), barra del horario, salas y accesos a reservar o ver la agenda |
 | Registro de miembros | Usuario sugerido a partir del nombre (`normalize('NFD')` para quitar tildes), resumen con los datos de acceso, copiar al portapapeles (`navigator.clipboard`) y reservar a su nombre |
 
+## Historial del proyecto
+
+El desarrollo se hizo por fases, una por commit, siguiendo los módulos del curso:
+
+| Fase | Contenido |
+|---|---|
+| 1 | Proyecto base Spring Boot (módulos 01 y 02) |
+| 2 | Modelo JPA e `import.sql` (módulos 03 y 04) |
+| 3 | Servicios y controladores REST (módulo 05) |
+| 4 | Manejo global de excepciones (módulo 07) |
+| 5 | Documentación Swagger / OpenAPI (módulo 06) |
+| 6 | Seguridad con Basic Auth y roles (módulo 08, parte 1) |
+| 7 | Autenticación JWT stateless (módulo 08, parte 2) |
+| 8 | Frontend web en HTML, CSS y JavaScript |
+| 9 | Entregables: Postman, `migration.sql`, README, análisis y evidencias |
+
+Después vinieron las mejoras del frontend y las pruebas unitarias. Puedes verlo con `git log --oneline`.
+
+## Convención de commits
+
+De aquí en adelante, los commits siguen [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/):
+
+```
+<tipo>(<alcance>): <resumen en imperativo>
+```
+
+| Tipo | Cuándo se usa | Ejemplo |
+|---|---|---|
+| `feat` | Función nueva | `feat(reservas): agregar servicios a una reserva pendiente` |
+| `fix` | Corrección de un error | `fix(auth): rechazar tokens vencidos` |
+| `docs` | Solo documentación | `docs: explicar las variables de entorno` |
+| `style` | Formato, sin cambiar la lógica | `style(frontend): ordenar las reglas de CSS` |
+| `refactor` | Reorganizar código sin cambiar su comportamiento | `refactor: extraer el cálculo de costos a un servicio` |
+| `test` | Pruebas | `test: cubrir la regla RN-08` |
+| `chore` | Configuración, dependencias o tareas de mantenimiento | `chore: actualizar Spring Boot` |
+
+Reglas:
+
+- El resumen va en **imperativo** ("agregar", no "agregué" ni "agregando"), en minúscula y sin punto final, con **máximo 72 caracteres**.
+- Un commit = un cambio con sentido propio. Si el resumen necesita "y", probablemente son dos commits.
+- El cuerpo, separado por una línea en blanco, explica **qué** cambió y **por qué**.
+- Nunca se suben secretos (contraseñas reales, claves JWT de producción, `.env`).
+
+El repositorio incluye la plantilla [`.gitmessage`](.gitmessage). Para usarla en tu copia:
+
+```bash
+git config commit.template .gitmessage
+```
+
 ## Evidencias
 
-Capturas del frontend en [`docs/evidencias`](docs/evidencias):
+Capturas del frontend (en [`docs/evidencias`](docs/evidencias)):
 
-| Pantalla | Archivo |
-|---|---|
-| Inicio de sesión con usuarios de prueba | `01-login.jpg` |
-| Panel del administrador (tema oscuro) | `02-panel-admin-oscuro.jpg` |
-| Reservas con filtros por estado | `03-reservas.jpg` |
-| Detalle de reserva con servicios y política de cancelación | `04-detalle-reserva.jpg` |
-| Búsqueda de salas libres en tres pasos | `05-buscar-salas.jpg` |
-| Confirmación con servicios y total en vivo | `06-confirmar-reserva.jpg` |
-| Reserva creada con su costo | `07-reserva-creada.jpg` |
-| Panel de un miembro con sus horas del mes | `08-panel-miembro.jpg` |
-| Consumo mensual de horas | `09-consumo.jpg` |
-| Vista móvil: tabla como tarjetas | `10-movil.jpg` |
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/evidencias/01-login.jpg" alt="Inicio de sesión con usuarios de prueba"><br><sub>Inicio de sesión con usuarios de prueba</sub></td>
+    <td align="center" width="50%"><img src="docs/evidencias/02-panel-admin-oscuro.jpg" alt="Panel del administrador (tema oscuro)"><br><sub>Panel del administrador (tema oscuro)</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/evidencias/03-reservas.jpg" alt="Reservas con filtros por estado"><br><sub>Reservas con filtros por estado</sub></td>
+    <td align="center" width="50%"><img src="docs/evidencias/04-detalle-reserva.jpg" alt="Detalle de reserva con servicios y política de cancelación"><br><sub>Detalle de reserva con servicios y política de cancelación</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/evidencias/05-buscar-salas.jpg" alt="Búsqueda de salas libres en tres pasos"><br><sub>Búsqueda de salas libres en tres pasos</sub></td>
+    <td align="center" width="50%"><img src="docs/evidencias/06-confirmar-reserva.jpg" alt="Confirmación con servicios y total en vivo"><br><sub>Confirmación con servicios y total en vivo</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/evidencias/07-reserva-creada.jpg" alt="Reserva creada con su costo"><br><sub>Reserva creada con su costo</sub></td>
+    <td align="center" width="50%"><img src="docs/evidencias/08-panel-miembro.jpg" alt="Panel de un miembro con sus horas del mes"><br><sub>Panel de un miembro con sus horas del mes</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/evidencias/09-consumo.jpg" alt="Consumo mensual de horas"><br><sub>Consumo mensual de horas</sub></td>
+    <td align="center" width="50%"><img src="docs/evidencias/10-movil.jpg" alt="Vista móvil: tabla como tarjetas"><br><sub>Vista móvil: tabla como tarjetas</sub></td>
+  </tr>
+</table>
 
 Las pruebas de la API se verifican ejecutando la colección Postman descrita arriba.

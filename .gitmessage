@@ -1,0 +1,14 @@
+# <tipo>(<alcance opcional>): <resumen en imperativo, máximo 72 caracteres>
+#
+# Tipos: feat (función nueva) · fix (corrección) · docs (documentación)
+#        style (formato, sin cambiar lógica) · refactor · test · chore (configuración, dependencias)
+#
+# Ejemplos:
+#   feat(reservas): calcular el cargo por cancelación tardía
+#   fix(frontend): mostrar la impresora en el servicio de impresiones
+#   docs: agregar la sección de pruebas al README
+#
+# Cuerpo (opcional, deja una línea en blanco arriba): explica QUÉ cambió y POR QUÉ,
+# no el cómo. Escribe líneas de máximo 72 caracteres.
+#
+# Pie (opcional): referencias, por ejemplo "Cierra #12".
