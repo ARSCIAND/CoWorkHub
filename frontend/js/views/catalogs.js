@@ -3,6 +3,23 @@ import { icon, inlineIcon, roomIcon } from '../icons.js';
 import { ROOM_TYPES, badge, confirmDialog, esc, fmtMoney, formModal, table, toast, toastError } from '../ui.js';
 
 const time = (t) => esc(String(t).slice(0, 5));
+const toMin = (t) => { const [h, m] = String(t).slice(0, 5).split(':').map(Number); return h * 60 + m; };
+const adminButtons = (r) => `
+    <button class="btn btn--sm btn--ghost" data-edit="${r.id}">${icon('edit', 15)} Editar</button>
+    <button class="btn btn--sm btn--ghost btn--danger" data-del="${r.id}" data-tooltip="Eliminar" aria-label="Eliminar">${icon('trash', 15)}</button>`;
+
+/** ¿La sede está abierta ahora? Devuelve el estado y cuánto falta para el cambio. */
+function openState(location) {
+    const d = new Date();
+    const now = d.getHours() * 60 + d.getMinutes();
+    const open = toMin(location.openingTime);
+    const close = toMin(location.closingTime);
+    if (now >= open && now < close) {
+        const left = close - now;
+        return { open: true, text: left <= 60 ? `Abierta · cierra en ${left} min` : `Abierta · hasta las ${time(location.closingTime)}` };
+    }
+    return { open: false, text: `Cerrada · abre a las ${time(location.openingTime)}` };
+}
 const withIcon = (ic, main, sub = '') =>
     `<div class="cell-with-icon"><span class="cell-icon">${icon(ic, 17)}</span><div><span class="cell-main">${main}</span>${sub ? `<span class="cell-sub">${sub}</span>` : ''}</div></div>`;
 
@@ -26,6 +43,41 @@ export const CATALOGS = {
             { name: 'openingTime', label: 'Abre', type: 'time', required: true },
             { name: 'closingTime', label: 'Cierra', type: 'time', required: true },
         ],
+        /** Tarjetas: estado abierta/cerrada en vivo, barra del horario, salas y accesos rápidos. */
+        async loadExtra() {
+            const rooms = await api.list('salas');
+            return { rooms };
+        },
+        cards: (rows, { isAdmin, extra }) => rows.map((r, i) => {
+            const st = openState(r);
+            const rooms = extra.rooms.filter((s) => s.locationId === r.id);
+            const active = rooms.filter((s) => s.active);
+            const from = (toMin(r.openingTime) / 1440) * 100;
+            const width = ((toMin(r.closingTime) - toMin(r.openingTime)) / 1440) * 100;
+            return `
+            <article class="card place-card" style="--i:${i}">
+                <div class="place-card__head">
+                    <span class="place-card__icon">${icon('building', 22)}</span>
+                    <div><h3>${esc(r.name)}</h3><p class="muted">${inlineIcon('pin', 13)} ${esc(r.address)}, ${esc(r.city)}</p></div>
+                    <span class="live ${st.open ? 'live--on' : ''}">${esc(st.text)}</span>
+                </div>
+                <div class="place-card__hours" title="Horario de ${time(r.openingTime)} a ${time(r.closingTime)}">
+                    <div class="place-card__track"><span style="left:${from}%;width:${width}%"></span></div>
+                    <div class="place-card__ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+                </div>
+                <dl class="place-card__facts">
+                    <div><dt>Salas activas</dt><dd>${active.length}<small> de ${rooms.length}</small></dd></div>
+                    <div><dt>Capacidad total</dt><dd>${active.reduce((s, x) => s + x.capacity, 0)}<small> pers.</small></dd></div>
+                    <div><dt>Abierta al día</dt><dd>${Math.round((toMin(r.closingTime) - toMin(r.openingTime)) / 6) / 10}<small> h</small></dd></div>
+                </dl>
+                <div class="place-card__rooms">${rooms.map((s) => `<span class="tag ${s.active ? '' : 'tag--off'}">${esc(s.name)}</span>`).join('') || '<span class="muted">Sin salas todavía</span>'}</div>
+                <footer class="place-card__actions">
+                    <a class="btn btn--sm btn--primary" href="#/nueva-reserva?sede=${r.id}">${icon('plus', 15)} Reservar aquí</a>
+                    <a class="btn btn--sm" href="#/agenda?sede=${r.id}">${icon('agenda', 15)} Ver agenda</a>
+                    ${isAdmin ? `<span class="place-card__admin">${adminButtons(r)}</span>` : ''}
+                </footer>
+            </article>`;
+        }).join(''),
     },
     salas: {
         title: 'Salas', singular: 'sala', icon: 'door', female: true, filter: true,
@@ -87,6 +139,44 @@ export const CATALOGS = {
             { name: 'overageDiscount', label: 'Descuento horas extra (%)', type: 'number', min: 0, max: 100, step: '0.5', required: true },
             { name: 'maxActiveBookings', label: 'Máximo de reservas activas', type: 'number', min: 1, required: true },
         ],
+        /** Tarjetas tipo "precios": se comparan de un vistazo; se marca el plan del miembro o el más usado. */
+        async loadExtra(ctx) {
+            if (ctx.session.role === 'MEMBER') {
+                const me = ctx.session.memberId ? await api.get('miembros', ctx.session.memberId).catch(() => null) : null;
+                return { myPlanId: me ? me.planId : null, members: null };
+            }
+            const members = await api.list('miembros').catch(() => []);
+            return { myPlanId: null, members };
+        },
+        cards: (rows, { isAdmin, extra }) => {
+            const maxHours = Math.max(...rows.map((p) => p.includedHoursPerMonth), 1);
+            const counts = extra.members
+                ? Object.fromEntries(rows.map((p) => [p.id, extra.members.filter((m) => m.planId === p.id).length])) : null;
+            // "El más usado" solo si un plan tiene estrictamente más miembros que los demás
+            const top = counts ? Math.max(...Object.values(counts)) : 0;
+            const leaders = counts ? rows.filter((p) => counts[p.id] === top) : [];
+            const popular = top > 0 && leaders.length === 1 ? leaders[0] : null;
+            return rows.map((p, i) => {
+                const mine = extra.myPlanId === p.id;
+                const flag = mine ? 'Tu plan' : (popular && popular.id === p.id ? 'El más usado' : '');
+                return `
+                <article class="card plan-card ${flag ? 'plan-card--featured' : ''}" style="--i:${i}">
+                    ${flag ? `<span class="plan-card__flag">${icon(mine ? 'check' : 'star', 13)} ${flag}</span>` : ''}
+                    <header><span class="plan-card__icon">${icon('star', 20)}</span><h3>${esc(p.name)}</h3></header>
+                    <div class="plan-card__hero"><strong>${esc(p.includedHoursPerMonth)}</strong><span>horas incluidas<br>cada mes</span></div>
+                    <div class="plan-card__meter"><span style="--w:${(p.includedHoursPerMonth / maxHours) * 100}%"></span></div>
+                    <ul class="plan-card__features">
+                        <li>${icon('check', 16)} <span><b>${esc(Number(p.overageDiscount))} %</b> de descuento en horas extra</span></li>
+                        <li>${icon('check', 16)} <span>Hasta <b>${esc(p.maxActiveBookings)}</b> reservas activas a la vez</span></li>
+                        <li>${icon('check', 16)} <span>Cancelación sin costo con 24 h</span></li>
+                    </ul>
+                    ${counts || isAdmin ? `<footer class="plan-card__foot">
+                        ${counts ? `<span class="muted">${inlineIcon('users', 13)} ${counts[p.id]} ${counts[p.id] === 1 ? 'miembro' : 'miembros'}</span>` : '<span></span>'}
+                        ${isAdmin ? `<span>${adminButtons(p)}</span>` : ''}
+                    </footer>` : ''}
+                </article>`;
+            }).join('');
+        },
     },
 };
 
@@ -129,6 +219,7 @@ export async function renderCatalog(resource, ctx) {
     const list = card.querySelector('[data-list]');
     const count = card.querySelector('[data-count]');
     let rows = [];
+    let extra = {};
 
     function paint() {
         const text = state.text.toLowerCase();
@@ -141,7 +232,9 @@ export async function renderCatalog(resource, ctx) {
                 render: (r) => `<button class="btn btn--sm btn--ghost" data-edit="${r.id}">${icon('edit', 15)} Editar</button><button class="btn btn--sm btn--ghost btn--danger" data-del="${r.id}" data-tooltip="Eliminar" aria-label="Eliminar">${icon('trash', 15)}</button>`,
             });
         }
-        list.innerHTML = table(columns, visible, rows.length
+        if (def.cards && visible.length) {
+            list.innerHTML = `<div class="catalog-grid">${def.cards(visible, { isAdmin, extra })}</div>`;
+        } else list.innerHTML = table(columns, visible, rows.length
             ? { title: 'Sin resultados', text: 'Ningún registro coincide con la búsqueda.', icon: 'search' }
             : { title: `Aún no hay ${def.title.toLowerCase()}`, text: isAdmin ? `Crea el primero con «${nueva} ${def.singular}».` : '', icon: def.icon });
         list.querySelectorAll('[data-edit]').forEach((b) => {
@@ -154,7 +247,10 @@ export async function renderCatalog(resource, ctx) {
 
     async function load() {
         try {
-            rows = await api.list(resource, def.filter ? { sedeId: state.sede } : undefined);
+            [rows, extra] = await Promise.all([
+                api.list(resource, def.filter ? { sedeId: state.sede } : undefined),
+                def.loadExtra ? def.loadExtra(ctx).catch(() => ({})) : {},
+            ]);
             paint();
         } catch (error) {
             list.innerHTML = `<div class="empty">${esc(error.message)}</div>`;

@@ -153,7 +153,7 @@ export async function renderHome(ctx) {
             <div class="quick-actions">
                 <a class="btn btn--light" href="#/nueva-reserva">${icon('plus', 17)} Reservar una sala</a>
                 <a class="btn" href="#/reservas">${icon('calendar', 17)} ${staff ? 'Ver reservas' : 'Mis reservas'}</a>
-                ${staff ? `<a class="btn" href="#/miembros">${icon('users', 17)} Miembros</a>` : `<a class="btn" href="#/consumo">${icon('gauge', 17)} Mi consumo</a>`}
+                ${staff ? `<a class="btn" href="#/miembros?nuevo=1">${icon('users', 17)} Registrar miembro</a>` : `<a class="btn" href="#/consumo">${icon('gauge', 17)} Mi consumo</a>`}
             </div>
         </section>
         <div class="stats">${statCards}${billedCard}</div>

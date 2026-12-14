@@ -83,6 +83,7 @@ function showPalette() {
     }));
     const actions = [
         { group: 'Acciones', label: 'Nueva reserva', icon: 'plus', key: 'N', keywords: 'crear reservar sala', run: go('#/nueva-reserva') },
+        ...(current.role !== 'MEMBER' ? [{ group: 'Acciones', label: 'Registrar miembro', icon: 'users', keywords: 'nuevo usuario cuenta crear registrar', run: go('#/miembros?nuevo=1') }] : []),
         { group: 'Acciones', label: 'Reservas pendientes', icon: 'clock', keywords: 'por confirmar', run: go('#/reservas?estado=PENDING') },
         { group: 'Acciones', label: 'Agenda de hoy', icon: 'agenda', key: 'A', keywords: 'ocupacion calendario', run: go('#/agenda') },
         { group: 'Acciones', label: 'Atajos de teclado', icon: 'keyboard', key: '?', keywords: 'ayuda teclas', run: showShortcuts },
@@ -200,6 +201,7 @@ async function route() {
 
 function start() {
     $('menu-btn').innerHTML = icon('menu', 20);
+    $('login-note').innerHTML = `${icon('info', 16)}<span>¿Aún no tienes cuenta? La crea la <strong>recepción</strong> cuando te inscribes en un plan: te entregan tu usuario y contraseña en la sede.</span>`;
     $('logout-btn').innerHTML = `${icon('logout', 17)}<span>Cerrar sesión</span>`;
     $('shortcuts-btn').innerHTML = icon('keyboard', 18);
     $('cmdk-btn').innerHTML = `${icon('search', 16)}<span>Buscar o ir a…</span><kbd>Ctrl K</kbd>`;

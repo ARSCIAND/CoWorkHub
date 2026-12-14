@@ -135,6 +135,15 @@ Abre `http://localhost:5500`. En la pantalla de login, la sección **Usuarios de
 
 Las contraseñas se guardan con BCrypt. El login (`POST /auth/login`) devuelve un JWT que se envía como `Authorization: Bearer <token>`.
 
+### ¿Cómo se crean usuarios nuevos?
+
+No hay registro público: según el enunciado, **el ADMIN o la RECEPCIÓN registran al miembro** con `POST /api/miembros`, y el sistema crea a la vez su `Member` y su `UserAccount` (rol `MEMBER`). En el frontend:
+
+1. Entra como `admin` o `recepcion` y ve a **Miembros → Registrar miembro** (o en el inicio, **Registrar miembro**; o `Ctrl + K` → "Registrar miembro").
+2. Llena nombre, documento, email y plan. El usuario se sugiere solo a partir del nombre (por ejemplo `valentina.rios`).
+3. Al guardar aparece un resumen con el usuario y la contraseña para entregárselos al miembro, y un botón para **reservar a su nombre**.
+4. El nuevo miembro ya puede iniciar sesión con esos datos. En la pantalla de login se explica que las cuentas las crea la recepción.
+
 ## Documentación de la API
 
 - **Swagger UI:** http://localhost:8080/doc/swagger-ui.html (botón **Authorize** para pegar el token)
@@ -183,6 +192,23 @@ Todos los errores responden con el mismo cuerpo:
 | RN-11 | Unicidad de documento, email, usuario, sala por sede y nombres de catálogos | Servicios + restricciones `UNIQUE` |
 | RN-12 | No se elimina lo que está en uso | Servicios de catálogos y miembros |
 | RN-13 | Cada rol hace solo lo permitido | `SecurityConfig` + `@PreAuthorize` + `OwnershipChecker` |
+
+## Pruebas automáticas (JUnit 5 + Mockito)
+
+```bash
+./mvnw test
+```
+
+No necesitan la base de datos: prueban la lógica de negocio con la hora fija gracias al `Clock` inyectado (la pista del enunciado).
+
+| Clase | Qué prueba |
+|---|---|
+| `BookingServiceImplTest` | Escenario 1 (costo con 2 servicios), RN-01 cruce, RN-02 45 min, RN-03 horario y anticipación, RN-04 capacidad y sala inactiva, RN-05 suspendido, RN-06 tope del plan, RN-09 confirmar cancelada, cancelación con 50 % |
+| `UniformCancellationPolicyTest` | RN-08: escenarios 5, 6 y 7 (30 h, 5 h y 1 h de anticipación) y reserva ya empezada |
+| `PlanUsageCalculatorTest` | RN-07: horas incluidas gratis, excedente con descuento y reserva que cruza el límite del plan |
+| `JwtServiceTest` | RF-11 y escenario 10: el token lleva usuario, rol y `miembroId`; vence a los 60 min; un token alterado se rechaza |
+
+Resultado: **22 pruebas, 0 fallos**.
 
 ## Pruebas con Postman
 
@@ -256,6 +282,8 @@ El frontend tiene **tema claro, oscuro o del sistema** (selector en el login, en
 | Gráficos sin librerías | Panel de inicio con columnas de reservas de los próximos 7 días, barra de proporción por estado con leyenda y ranking de salas más usadas; hechos con Grid, variables CSS (`--h`, `--w`) y animaciones `scaleY`/`scaleX` |
 | Agenda | Vista de salas × horas con líneas por hora (`linear-gradient` repetido), bloques de color por estado, línea roja de la hora actual y bloque guía que sigue al mouse; un clic en un espacio libre abre la reserva con los datos ya llenos |
 | Paleta de comandos | `Ctrl + K` (o el botón "Buscar o ir a…") busca páginas y acciones sin importar tildes, se maneja con flechas y Enter, y abre una reserva escribiendo su número |
+| Catálogos en tarjetas | **Sedes** con indicador "Abierta / Cerrada" en vivo (punto con animación infinita), barra del horario, salas y accesos a reservar o ver la agenda; **Planes** como tarjetas comparables (horas, descuento, reservas activas) que marcan "Tu plan" o "El más usado" |
+| Registro de miembros | Usuario sugerido a partir del nombre (`normalize('NFD')` para quitar tildes), resumen con los datos de acceso, copiar al portapapeles (`navigator.clipboard`) y reservar a su nombre |
 
 ## Evidencias
 

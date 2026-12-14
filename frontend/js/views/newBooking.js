@@ -128,8 +128,8 @@ export async function renderNewBooking(ctx) {
     // Datos que llegan desde la Agenda (?sede=&fecha=&desde=&hasta=): se rellena el formulario y se busca al instante
     const pre = new URLSearchParams(window.location.hash.split('?')[1] || '');
     const prefilled = pre.has('fecha') && pre.has('desde');
+    if (pre.get('sede') && [...form.sedeId.options].some((o) => o.value === pre.get('sede'))) form.sedeId.value = pre.get('sede');
     if (prefilled) {
-        if (pre.get('sede')) form.sedeId.value = pre.get('sede');
         form.fecha.value = pre.get('fecha');
         form.horaInicio.value = pre.get('desde');
         if (pre.get('hasta')) form.horaFin.value = pre.get('hasta');
@@ -208,7 +208,7 @@ export async function renderNewBooking(ctx) {
                     <form class="form" data-book novalidate>
                         <div class="form-grid">
                             ${staff ? `<label class="field"><span>Miembro</span><select name="memberId" required>
-                                ${members.map((m) => `<option value="${m.id}">${esc(m.fullName)} · ${esc(m.planName)}</option>`).join('')}</select></label>` : ''}
+                                ${members.map((m) => `<option value="${m.id}" ${String(m.id) === pre.get('miembro') ? 'selected' : ''}>${esc(m.fullName)} · ${esc(m.planName)}</option>`).join('')}</select></label>` : ''}
                             <label class="field"><span>Asistentes</span><input type="number" name="attendees" min="1" max="${room.capacity}" value="1" required>
                                 <small>Capacidad máxima: ${esc(room.capacity)}</small></label>
                         </div>

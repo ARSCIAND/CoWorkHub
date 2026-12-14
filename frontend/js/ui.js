@@ -261,7 +261,7 @@ export function readFields(form, fields) {
 }
 
 /** Formulario en modal: muestra los errores de la API dentro del modal sin cerrarlo. */
-export function formModal({ title, fields, values, submitText = 'Guardar', onSubmit, wide, intro = '' }) {
+export function formModal({ title, fields, values, submitText = 'Guardar', onSubmit, wide, intro = '', onRender }) {
     openModal({
         title,
         wide,
@@ -279,6 +279,7 @@ export function formModal({ title, fields, values, submitText = 'Guardar', onSub
             const form = body.querySelector('form');
             const errorBox = body.querySelector('.form-error');
             body.querySelector('[data-cancel]').onclick = close;
+            if (onRender) onRender(form);
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 errorBox.hidden = true;

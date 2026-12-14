@@ -1,6 +1,43 @@
 import { api } from '../api.js';
 import { icon } from '../icons.js';
-import { badge, confirmDialog, esc, formModal, table, toast, toastError } from '../ui.js';
+import { badge, confirmDialog, esc, formModal, openModal, table, toast, toastError } from '../ui.js';
+
+/** "Ana María Gómez" → "ana.gomez": sugerencia de usuario sin tildes ni espacios. */
+const suggestUsername = (fullName) => {
+    const parts = fullName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    return parts.length === 1 ? parts[0] : `${parts[0]}.${parts[parts.length > 2 ? parts.length - 2 : 1]}`;
+};
+
+/** Tras registrar: resumen con los datos de acceso para entregar al miembro y el siguiente paso. */
+function showWelcome(member, data) {
+    openModal({
+        title: 'Miembro registrado',
+        render(body, close) {
+            body.innerHTML = `
+                <div class="welcome-member">
+                    <span class="welcome-member__check">${icon('check', 28)}</span>
+                    <h4>${esc(member.fullName)} ya puede iniciar sesión</h4>
+                    <p class="muted">Entrégale estos datos de acceso. La contraseña no se vuelve a mostrar.</p>
+                    <dl class="credentials">
+                        <div><dt>Usuario</dt><dd><code>${esc(data.username)}</code></dd></div>
+                        <div><dt>Contraseña</dt><dd><code>${esc(data.password)}</code></dd></div>
+                        <div><dt>Plan</dt><dd>${esc(member.planName || '')}</dd></div>
+                    </dl>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn--ghost" type="button" data-copy>${icon('edit', 16)} Copiar datos</button>
+                    <a class="btn btn--primary" href="#/nueva-reserva?miembro=${member.id}">${icon('plus', 16)} Reservar para este miembro</a>
+                </div>`;
+            body.querySelector('[data-copy]').onclick = async () => {
+                const text = `CoWorkHub\nUsuario: ${data.username}\nContraseña: ${data.password}`;
+                try { await navigator.clipboard.writeText(text); toast('Datos copiados', 'success'); } catch { toast('No se pudo copiar', 'error'); }
+            };
+            body.querySelector('a').addEventListener('click', close);
+        },
+    });
+}
 import { showConsumption } from './consumption.js';
 
 /** Vista de miembros (ADMIN y RECEPTIONIST). Usa los filtros ?nombre y ?estado de la API. */
@@ -33,7 +70,7 @@ export async function renderMembers(ctx) {
     const list = card.querySelector('[data-list]');
     const count = card.querySelector('[data-count]');
 
-    ctx.actions.querySelector('[data-new]').onclick = () => formModal({
+    const openRegister = () => formModal({
         title: 'Registrar miembro',
         intro: 'Se crea el miembro y su usuario para que pueda iniciar sesión y reservar.',
         fields: [
@@ -45,12 +82,26 @@ export async function renderMembers(ctx) {
             { name: 'password', label: 'Contraseña', type: 'password', required: true, hint: 'Mínimo 6 caracteres' },
         ],
         submitText: 'Registrar',
+        onRender(form) {
+            // Mientras no se escriba un usuario a mano, se sugiere uno a partir del nombre
+            let touched = false;
+            form.username.addEventListener('input', () => { touched = true; });
+            form.fullName.addEventListener('input', () => {
+                if (!touched) form.username.value = suggestUsername(form.fullName.value);
+            });
+        },
         async onSubmit(data) {
-            await api.create('miembros', data);
-            toast('Miembro registrado', 'success', `Usuario: ${data.username}`);
+            const member = await api.create('miembros', data);
             load();
+            setTimeout(() => showWelcome(member, data), 220);
         },
     });
+    ctx.actions.querySelector('[data-new]').onclick = openRegister;
+    // Atajo desde el inicio o la paleta: #/miembros?nuevo=1 abre el formulario directamente
+    if (new URLSearchParams(window.location.hash.split('?')[1] || '').has('nuevo')) {
+        history.replaceState(null, '', '#/miembros');
+        setTimeout(openRegister, 150);
+    }
 
     async function load() {
         list.innerHTML = '<div class="skeleton">' + '<div class="skeleton__line"></div>'.repeat(5) + '</div>';
