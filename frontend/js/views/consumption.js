@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { heroElement } from '../hero.js';
 import { icon } from '../icons.js';
 import { esc, fmtHours, openModal, skeleton, todayIso, toastError } from '../ui.js';
 
@@ -102,6 +103,6 @@ export async function renderMyConsumption(ctx) {
     const card = document.createElement('div');
     card.className = 'card card__body form';
     card.innerHTML = monthPicker();
-    ctx.view.replaceChildren(card);
+    ctx.view.replaceChildren(heroElement('consumo'), card);
     await bindMonthForm(card, ctx.session.memberId);
 }

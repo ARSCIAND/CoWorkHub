@@ -644,6 +644,124 @@ kbd {
 .legend small { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .legend__swatch { width: .75rem; height: .75rem; border-radius: 3px; background: var(--c); }
 
+/* ---------- Identidad de cada sección: color (--sec) + ilustración ---------- */
+.hero-banner--salas, .room-tile--MEETING_ROOM { --sec: var(--primary); }
+.hero-banner--sedes, .room-tile--PRIVATE_OFFICE { --sec: var(--info); }
+.hero-banner--equipamientos { --sec: var(--violet); }
+.hero-banner--servicios-adicionales, .room-tile--DESK { --sec: var(--warning); }
+.hero-banner--miembros { --sec: #5b5fd6; }
+.hero-banner--reservas { --sec: var(--accent); }
+.hero-banner--consumo { --sec: #e0661b; }
+:root[data-theme="dark"] .hero-banner--miembros { --sec: #8d90f2; }
+:root[data-theme="dark"] .hero-banner--consumo { --sec: #f08a4b; }
+.item-tile { --sec: var(--violet); }
+.item-tile--service { --sec: var(--warning); }
+
+/* Ilustraciones SVG: los colores salen de variables, así cambian con el tema */
+.art { display: block; width: 100%; height: auto; overflow: visible; }
+.art .f1 { fill: var(--sec, var(--primary)); }
+.art .f2 { fill: color-mix(in srgb, var(--sec, var(--primary)) 42%, var(--surface)); }
+.art .f3 { fill: color-mix(in srgb, var(--sec, var(--primary)) 15%, var(--surface)); }
+.art .fw { fill: var(--surface); }
+.art .fi { fill: color-mix(in srgb, var(--text) 80%, var(--sec, var(--primary))); }
+.art .sk { stroke: color-mix(in srgb, var(--sec, var(--primary)) 30%, var(--border)); stroke-width: 2; }
+.art .s { fill: none; stroke: color-mix(in srgb, var(--text) 70%, var(--sec, var(--primary))); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.art .s-soft { stroke: color-mix(in srgb, var(--sec, var(--primary)) 35%, var(--border)); }
+.art .s-accent { stroke: var(--sec, var(--primary)); }
+.art .s-thick { stroke: var(--sec, var(--primary)); stroke-width: 6; }
+.art .s-white { stroke: #fff; stroke-width: 4; }
+.art .s-track { stroke: color-mix(in srgb, var(--sec, var(--primary)) 15%, var(--surface)); stroke-width: 16; }
+.art .s-meter { stroke: var(--sec, var(--primary)); stroke-width: 16; }
+.art .o6 { opacity: .6; } .art .o8 { opacity: .8; } .art .o9 { opacity: .9; }
+
+/* Encabezado ilustrado de sección */
+.hero-banner {
+    --sec: var(--primary);
+    position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: center;
+    padding: 1.35rem 1.5rem; border-radius: var(--radius-lg);
+    border: 1px solid color-mix(in srgb, var(--sec) 22%, var(--border));
+    background:
+        radial-gradient(circle at 92% 20%, color-mix(in srgb, var(--sec) 16%, transparent) 0 6rem, transparent 6.05rem),
+        linear-gradient(120deg, color-mix(in srgb, var(--sec) 11%, var(--surface)) 0%, var(--surface) 75%);
+    animation: fade-up .45s var(--ease-out) both;
+}
+.hero-banner__eyebrow {
+    display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+    background: color-mix(in srgb, var(--sec) 14%, var(--surface)); color: color-mix(in srgb, var(--sec) 80%, var(--text));
+}
+.hero-banner h3 { margin: .55rem 0 .3rem; font-size: clamp(1.15rem, 1rem + .7vw, 1.5rem); letter-spacing: -.01em; }
+.hero-banner p { color: var(--text-2); max-width: 54ch; font-size: .92rem; line-height: 1.5; }
+.hero-banner__stats { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.hero-banner__stats:empty { display: none; }
+.hero-banner__stats li {
+    display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .75rem; border-radius: 999px; font-size: .82rem;
+    background: var(--surface); border: 1px solid color-mix(in srgb, var(--sec) 20%, var(--border)); color: var(--text-2);
+    animation: pop .4s var(--ease-spring) both;
+}
+.hero-banner__stats li:nth-child(2) { animation-delay: .06s; } .hero-banner__stats li:nth-child(3) { animation-delay: .12s; } .hero-banner__stats li:nth-child(4) { animation-delay: .18s; }
+.hero-banner__stats svg { color: var(--sec); }
+.hero-banner__stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+.hero-banner__art { display: none; }
+.hero-banner__art .art { animation: bob 6s ease-in-out infinite; filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--sec) 18%, transparent)); }
+@media (min-width: 720px) {
+    .hero-banner { grid-template-columns: minmax(0, 1fr) clamp(11rem, 22vw, 16rem); padding: 1.5rem 1.75rem; }
+    .hero-banner__art { display: block; }
+}
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* Selector Tarjetas / Lista y chips por tipo */
+.view-toggle { display: inline-flex; padding: 3px; gap: 2px; border-radius: .7rem; background: var(--surface-2); border: 1px solid var(--border); align-self: center; }
+.view-toggle button { display: grid; place-items: center; width: 2rem; height: 1.85rem; border: 0; border-radius: .5rem; background: none; color: var(--muted); cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.view-toggle button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+.type-chips { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0 1.25rem 1rem; }
+.type-chip {
+    display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .8rem; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font: inherit; font-size: .84rem; font-weight: 600;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .2s var(--ease-spring);
+}
+.type-chip:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); transform: translateY(-1px); }
+.type-chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.type-chip span { font-size: .72rem; padding: 0 .4rem; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); }
+
+/* Tarjeta de sala: dibujo según el tipo, capacidad con "asientos", equipamiento y tarifa */
+.room-tile { display: flex; flex-direction: column; overflow: hidden; animation: fade-up .4s var(--ease-out) both; animation-delay: calc(var(--i) * 60ms);
+    transition: transform .25s var(--ease-out), box-shadow .25s ease, border-color .25s ease; }
+.room-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--sec) 35%, var(--border)); }
+.room-tile__art { position: relative; padding: .9rem 1.2rem .2rem; background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 12%, var(--surface)), var(--surface)); }
+.room-tile__art .art { max-width: 15rem; margin: 0 auto; transition: transform .4s var(--ease-spring); }
+.room-tile:hover .room-tile__art .art { transform: scale(1.05) rotate(-1deg); }
+.room-tile__type { position: absolute; top: .75rem; left: .75rem; display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .6rem; border-radius: 999px;
+    background: var(--surface); color: color-mix(in srgb, var(--sec) 80%, var(--text)); font-size: .72rem; font-weight: 700; box-shadow: var(--shadow-sm); }
+.room-tile__off { position: absolute; top: .75rem; right: .75rem; padding: .2rem .6rem; border-radius: 999px; background: var(--danger-soft); color: var(--danger); font-size: .72rem; font-weight: 700; }
+.room-tile.is-off .room-tile__art .art { filter: grayscale(1); opacity: .55; }
+.room-tile__body { display: grid; gap: .75rem; padding: .9rem 1.2rem 1rem; flex: 1; }
+.room-tile__body h3 { font-size: 1.05rem; }
+.room-tile__place { display: inline-flex; align-items: center; gap: .25rem; font-size: .8rem; }
+.room-tile__capacity { display: flex; align-items: center; gap: .6rem; font-size: .84rem; color: var(--text-2); }
+.seats { display: inline-flex; flex-wrap: wrap; gap: 3px; max-width: 7.5rem; }
+.seats i { width: .55rem; height: .55rem; border-radius: 2px 2px 3px 3px; background: var(--sec); opacity: .8; animation: pop .3s var(--ease-spring) both; }
+.seats i:nth-child(n+5) { animation-delay: .08s; } .seats i:nth-child(n+9) { animation-delay: .16s; }
+.seats em { font-style: normal; font-size: .7rem; font-weight: 700; color: var(--muted); }
+.room-tile__foot { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .85rem 1.2rem; border-top: 1px dashed var(--border); }
+.room-tile__price { display: grid; margin-right: auto; }
+.room-tile__price small { font-size: .7rem; color: var(--muted); }
+.room-tile__price strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.room-tile__admin { display: inline-flex; }
+.room-tile__equip { display: flex; flex-wrap: wrap; gap: .3rem; font-size: .82rem; }
+
+/* Tarjeta de equipamiento o servicio */
+.item-tile { display: flex; flex-direction: column; overflow: hidden; animation: fade-up .4s var(--ease-out) both; animation-delay: calc(var(--i) * 60ms);
+    transition: transform .25s var(--ease-out), box-shadow .25s ease; }
+.item-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.item-tile__art { padding: 1rem 1.5rem .3rem; background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 12%, var(--surface)), var(--surface)); }
+.item-tile__art .art { max-width: 12rem; margin: 0 auto; transition: transform .4s var(--ease-spring); }
+.item-tile:hover .item-tile__art .art { transform: scale(1.06); }
+.item-tile__body { display: grid; gap: .45rem; padding: .8rem 1.2rem 1.1rem; flex: 1; }
+.item-tile__body h3 { font-size: 1.02rem; }
+.item-tile__body p { font-size: .85rem; }
+.item-tile__price strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; color: var(--text); }
+.item-tile__foot { display: flex; justify-content: flex-end; padding: .6rem .9rem; border-top: 1px dashed var(--border); }
+
 /* ---------- Registro de miembros ---------- */
 .login-note { display: flex; gap: .55rem; align-items: flex-start; margin: 1.1rem 0 0; padding: .75rem .9rem; border-radius: .8rem;
     background: var(--info-soft); color: var(--text-2); font-size: .84rem; line-height: 1.45; }

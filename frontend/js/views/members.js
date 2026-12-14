@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { heroElement, setHeroStats } from '../hero.js';
 import { icon } from '../icons.js';
 import { badge, confirmDialog, esc, formModal, openModal, table, toast, toastError } from '../ui.js';
 
@@ -65,7 +66,14 @@ export async function renderMembers(ctx) {
             <span class="toolbar__count" data-count></span>
         </div>
         <div data-list></div>`;
-    ctx.view.replaceChildren(card);
+    const hero = heroElement('miembros');
+    ctx.view.replaceChildren(hero, card);
+    const paintHeroStats = () => api.list('miembros').then((all) => setHeroStats(hero, [
+        { icon: 'users', value: all.length, label: 'miembros' },
+        { icon: 'check', value: all.filter((m) => m.status === 'ACTIVE').length, label: 'activos' },
+        { icon: 'pause', value: all.filter((m) => m.status === 'SUSPENDED').length, label: 'suspendidos' },
+        { icon: 'logout', value: all.filter((m) => !m.username).length, label: 'sin cuenta' },
+    ])).catch(() => {});
 
     const list = card.querySelector('[data-list]');
     const count = card.querySelector('[data-count]');
@@ -107,6 +115,7 @@ export async function renderMembers(ctx) {
         list.innerHTML = '<div class="skeleton">' + '<div class="skeleton__line"></div>'.repeat(5) + '</div>';
         try {
             const rows = await api.list('miembros', filters);
+            paintHeroStats();
             count.textContent = `${rows.length} ${rows.length === 1 ? 'miembro' : 'miembros'}`;
             list.innerHTML = table([
                 {

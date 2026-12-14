@@ -282,6 +282,8 @@ El frontend tiene **tema claro, oscuro o del sistema** (selector en el login, en
 | Gráficos sin librerías | Panel de inicio con columnas de reservas de los próximos 7 días, barra de proporción por estado con leyenda y ranking de salas más usadas; hechos con Grid, variables CSS (`--h`, `--w`) y animaciones `scaleY`/`scaleX` |
 | Agenda | Vista de salas × horas con líneas por hora (`linear-gradient` repetido), bloques de color por estado, línea roja de la hora actual y bloque guía que sigue al mouse; un clic en un espacio libre abre la reserva con los datos ya llenos |
 | Paleta de comandos | `Ctrl + K` (o el botón "Buscar o ir a…") busca páginas y acciones sin importar tildes, se maneja con flechas y Enter, y abre una reserva escribiendo su número |
+| Identidad por sección | Cada sección (Sedes, Salas, Equipamiento, Servicios, Miembros, Reservas, Consumo) tiene su color y un encabezado con ilustración SVG propia y cifras del momento; los dibujos usan variables CSS (`color-mix`) y cambian con el tema |
+| Salas, equipamiento y servicios en tarjetas | Cada tipo de sala tiene su dibujo y su color (reuniones, oficina, escritorio), la capacidad se ve como "asientos", filtro rápido por tipo y botón **Tarjetas / Lista** (se recuerda en `localStorage`); el equipamiento muestra en qué salas está |
 | Sedes en tarjetas | Indicador "Abierta / Cerrada" en vivo (punto con animación infinita), barra del horario, salas y accesos a reservar o ver la agenda |
 | Registro de miembros | Usuario sugerido a partir del nombre (`normalize('NFD')` para quitar tildes), resumen con los datos de acceso, copiar al portapapeles (`navigator.clipboard`) y reservar a su nombre |
 

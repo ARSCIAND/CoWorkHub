@@ -1,6 +1,11 @@
 import { api } from '../api.js';
 import { icon, inlineIcon, roomIcon } from '../icons.js';
 import { ROOM_TYPES, badge, confirmDialog, esc, fmtMoney, formModal, table, toast, toastError } from '../ui.js';
+import { heroElement, setHeroStats } from '../hero.js';
+import { art, equipmentArt, serviceArt } from '../illustrations.js';
+
+/** Fila de "asientos": un cuadrito por persona (hasta 12) para ver la capacidad de un vistazo. */
+const seats = (n) => `<span class="seats" aria-hidden="true">${'<i></i>'.repeat(Math.min(n, 12))}${n > 12 ? `<em>+${n - 12}</em>` : ''}</span>`;
 
 const time = (t) => esc(String(t).slice(0, 5));
 const toMin = (t) => { const [h, m] = String(t).slice(0, 5).split(':').map(Number); return h * 60 + m; };
@@ -48,6 +53,11 @@ export const CATALOGS = {
             const rooms = await api.list('salas');
             return { rooms };
         },
+        heroStats: (rows, extra) => [
+            { icon: 'pin', value: rows.length, label: rows.length === 1 ? 'sede' : 'sedes' },
+            { icon: 'check', value: rows.filter((r) => openState(r).open).length, label: 'abiertas ahora' },
+            { icon: 'door', value: (extra.rooms || []).filter((s) => s.active).length, label: 'salas activas' },
+        ],
         cards: (rows, { isAdmin, extra }) => rows.map((r, i) => {
             const st = openState(r);
             const rooms = extra.rooms.filter((s) => s.locationId === r.id);
@@ -106,12 +116,55 @@ export const CATALOGS = {
             { name: 'equipmentIds', label: 'Equipamiento', type: 'checks', options: opts.equipment },
         ],
         toForm: (r) => ({ ...r, equipmentIds: r.equipment.map((e) => e.id) }),
+        chips: [{ value: '', label: 'Todas' }, ...Object.entries(ROOM_TYPES).map(([value, label]) => ({ value, label, icon: roomIcon(value) }))],
+        chipMatch: (r, v) => !v || r.type === v,
+        heroStats: (rows) => [
+            { icon: 'door', value: rows.length, label: rows.length === 1 ? 'espacio' : 'espacios' },
+            { icon: 'check', value: rows.filter((r) => r.active).length, label: 'disponibles' },
+            { icon: 'users', value: rows.filter((r) => r.active).reduce((s, r) => s + r.capacity, 0), label: 'puestos en total' },
+        ],
+        cards: (rows, { isAdmin }) => rows.map((r, i) => `
+            <article class="card room-tile room-tile--${esc(r.type)} ${r.active ? '' : 'is-off'}" style="--i:${i}">
+                <div class="room-tile__art">
+                    ${art(r.type)}
+                    <span class="room-tile__type">${icon(roomIcon(r.type), 14)} ${esc(ROOM_TYPES[r.type] || r.type)}</span>
+                    ${r.active ? '' : '<span class="room-tile__off">No disponible</span>'}
+                </div>
+                <div class="room-tile__body">
+                    <div><h3>${esc(r.name)}</h3><span class="muted room-tile__place">${inlineIcon('pin', 12)} ${esc(r.locationName)}</span></div>
+                    <div class="room-tile__capacity">${seats(r.capacity)}<span><b>${esc(r.capacity)}</b> ${r.capacity === 1 ? 'persona' : 'personas'}</span></div>
+                    <div class="room-tile__equip">${r.equipment.map((e) => `<span class="tag">${esc(e.name)}</span>`).join('') || '<span class="muted">Sin equipamiento</span>'}</div>
+                </div>
+                <footer class="room-tile__foot">
+                    <div class="room-tile__price"><small>Tarifa por hora</small><strong>${fmtMoney(r.hourlyRate)}</strong></div>
+                    ${r.active ? `<a class="btn btn--sm btn--primary" href="#/nueva-reserva?sede=${r.locationId}">${icon('plus', 15)} Reservar</a>` : ''}
+                    ${isAdmin ? `<span class="room-tile__admin">${adminButtons(r)}</span>` : ''}
+                </footer>
+            </article>`).join(''),
     },
     equipamientos: {
         title: 'Equipamiento', singular: 'equipamiento', icon: 'tool',
         searchText: (r) => r.name,
         columns: [{ label: 'Nombre', render: (r) => withIcon('tool', esc(r.name)) }],
         fields: () => [{ name: 'name', label: 'Nombre', required: true, placeholder: 'Proyector' }],
+        async loadExtra() { return { rooms: await api.list('salas') }; },
+        heroStats: (rows, extra) => [
+            { icon: 'tool', value: rows.length, label: rows.length === 1 ? 'tipo de equipo' : 'tipos de equipo' },
+            { icon: 'door', value: (extra.rooms || []).filter((s) => s.equipment.length).length, label: 'salas equipadas' },
+        ],
+        cards: (rows, { isAdmin, extra }) => rows.map((e, i) => {
+            const rooms = (extra.rooms || []).filter((s) => s.equipment.some((x) => x.id === e.id));
+            return `
+            <article class="card item-tile" style="--i:${i}">
+                <div class="item-tile__art">${equipmentArt(e.name)}</div>
+                <div class="item-tile__body">
+                    <h3>${esc(e.name)}</h3>
+                    <p class="muted">${rooms.length ? `Está en <b>${rooms.length}</b> ${rooms.length === 1 ? 'sala' : 'salas'}` : 'Aún no está en ninguna sala'}</p>
+                    <div>${rooms.map((s) => `<span class="tag ${s.active ? '' : 'tag--off'}">${esc(s.name)}</span>`).join('')}</div>
+                </div>
+                ${isAdmin ? `<footer class="item-tile__foot">${adminButtons(e)}</footer>` : ''}
+            </article>`;
+        }).join(''),
     },
     'servicios-adicionales': {
         title: 'Servicios adicionales', singular: 'servicio', icon: 'coffee',
@@ -124,6 +177,19 @@ export const CATALOGS = {
             { name: 'name', label: 'Nombre', required: true },
             { name: 'unitPrice', label: 'Precio unitario', type: 'number', min: 0, step: '100', required: true },
         ],
+        heroStats: (rows) => rows.length ? [
+            { icon: 'coffee', value: rows.length, label: rows.length === 1 ? 'servicio' : 'servicios' },
+            { icon: 'money', value: fmtMoney(Math.min(...rows.map((r) => Number(r.unitPrice)))), label: 'desde' },
+        ] : [],
+        cards: (rows, { isAdmin }) => rows.map((s, i) => `
+            <article class="card item-tile item-tile--service" style="--i:${i}">
+                <div class="item-tile__art">${serviceArt(s.name)}</div>
+                <div class="item-tile__body">
+                    <h3>${esc(s.name)}</h3>
+                    <p class="item-tile__price"><strong>${fmtMoney(s.unitPrice)}</strong> <span class="muted">por unidad</span></p>
+                </div>
+                ${isAdmin ? `<footer class="item-tile__foot">${adminButtons(s)}</footer>` : ''}
+            </article>`).join(''),
     },
     planes: {
         title: 'Planes de membresía', singular: 'plan', icon: 'star',
@@ -147,7 +213,8 @@ export async function renderCatalog(resource, ctx) {
     const def = CATALOGS[resource];
     const isAdmin = ctx.session.role === 'ADMIN';
     const nueva = def.female ? 'Nueva' : 'Nuevo';
-    const state = { sede: '', text: '' };
+    const VIEW_KEY = `coworkhub.vista.${resource}`;
+    const state = { sede: '', text: '', chip: '', view: localStorage.getItem(VIEW_KEY) || 'cards' };
 
     ctx.setTitle(def.title);
     if (isAdmin) {
@@ -167,9 +234,32 @@ export async function renderCatalog(resource, ctx) {
                 <select data-sede><option value="">Todas</option>${sedes.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>` : ''}
             <span class="toolbar__spacer"></span>
             <span class="toolbar__count" data-count></span>
+            ${def.cards ? `<div class="view-toggle" role="group" aria-label="Forma de ver">
+                <button type="button" data-view="cards" data-tooltip="Tarjetas" aria-label="Ver en tarjetas">${icon('grid', 16)}</button>
+                <button type="button" data-view="list" data-tooltip="Lista" aria-label="Ver en lista">${icon('list', 16)}</button>
+            </div>` : ''}
         </div>
+        ${def.chips ? `<div class="type-chips" role="group" aria-label="Filtrar por tipo">${def.chips.map((c) =>
+            `<button type="button" class="type-chip" data-chip="${c.value}" aria-pressed="${c.value === ''}">${c.icon ? icon(c.icon, 15) : ''}${esc(c.label)}<span data-chip-count="${c.value}"></span></button>`).join('')}</div>` : ''}
         <div data-list></div>`;
-    ctx.view.replaceChildren(card);
+    const hero = heroElement(resource);
+    ctx.view.replaceChildren(hero, card);
+    card.querySelectorAll('[data-view]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.view === state.view));
+        b.onclick = () => {
+            state.view = b.dataset.view;
+            localStorage.setItem(VIEW_KEY, state.view);
+            card.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            paint();
+        };
+    });
+    card.querySelectorAll('[data-chip]').forEach((b) => {
+        b.onclick = () => {
+            state.chip = b.dataset.chip;
+            card.querySelectorAll('[data-chip]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            paint();
+        };
+    });
     if (!isAdmin) {
         const note = document.createElement('p');
         note.className = 'muted';
@@ -185,7 +275,13 @@ export async function renderCatalog(resource, ctx) {
 
     function paint() {
         const text = state.text.toLowerCase();
-        const visible = rows.filter((r) => !text || def.searchText(r).toLowerCase().includes(text));
+        const matching = rows.filter((r) => !text || def.searchText(r).toLowerCase().includes(text));
+        const visible = def.chipMatch ? matching.filter((r) => def.chipMatch(r, state.chip)) : matching;
+        if (def.chips) {
+            card.querySelectorAll('[data-chip-count]').forEach((el) => {
+                el.textContent = matching.filter((r) => def.chipMatch(r, el.dataset.chipCount)).length;
+            });
+        }
         count.textContent = `${visible.length} de ${rows.length}`;
         const columns = [...def.columns];
         if (isAdmin) {
@@ -194,7 +290,7 @@ export async function renderCatalog(resource, ctx) {
                 render: (r) => `<button class="btn btn--sm btn--ghost" data-edit="${r.id}">${icon('edit', 15)} Editar</button><button class="btn btn--sm btn--ghost btn--danger" data-del="${r.id}" data-tooltip="Eliminar" aria-label="Eliminar">${icon('trash', 15)}</button>`,
             });
         }
-        if (def.cards && visible.length) {
+        if (def.cards && visible.length && state.view === 'cards') {
             list.innerHTML = `<div class="catalog-grid">${def.cards(visible, { isAdmin, extra })}</div>`;
         } else list.innerHTML = table(columns, visible, rows.length
             ? { title: 'Sin resultados', text: 'Ningún registro coincide con la búsqueda.', icon: 'search' }
@@ -213,6 +309,7 @@ export async function renderCatalog(resource, ctx) {
                 api.list(resource, def.filter ? { sedeId: state.sede } : undefined),
                 def.loadExtra ? def.loadExtra(ctx).catch(() => ({})) : {},
             ]);
+            if (def.heroStats) setHeroStats(hero, def.heroStats(rows, extra));
             paint();
         } catch (error) {
             list.innerHTML = `<div class="empty">${esc(error.message)}</div>`;

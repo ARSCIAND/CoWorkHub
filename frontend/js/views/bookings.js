@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { heroElement, setHeroStats } from '../hero.js';
 import { icon, roomIcon } from '../icons.js';
 import {
     BOOKING_STATUSES, STATUS_LABELS, badge, confirmDialog, esc, fmtMoney, fmtTime, openModal, relativeDay,
@@ -70,7 +71,8 @@ export async function renderBookings(ctx) {
             <button class="btn btn--ghost" type="reset">${icon('x', 15)} Limpiar</button>
         </form>
         <div data-list></div>`;
-    ctx.view.replaceChildren(card);
+    const hero = heroElement('reservas', { member: !staff });
+    ctx.view.replaceChildren(hero, card);
 
     ['texto', 'miembroId', 'salaId', 'fecha'].forEach((name) => {
         const el = card.querySelector(`[name="${name}"]`);
@@ -87,6 +89,12 @@ export async function renderBookings(ctx) {
         const memberId = staff ? filters.miembroId : session.memberId;
         all = (await api.bookings(memberId ? { miembroId: memberId } : {}))
             .map((b) => ({ ...b, roomType: roomTypes.get(b.roomId) }));
+        const today = new Date().toLocaleDateString('en-CA');
+        setHeroStats(hero, [
+            { icon: 'calendar', value: all.length, label: all.length === 1 ? 'reserva' : 'reservas' },
+            { icon: 'clock', value: all.filter((b) => b.status === 'PENDING').length, label: 'por confirmar' },
+            { icon: 'agenda', value: all.filter((b) => b.startTime.startsWith(today) && b.status !== 'CANCELLED').length, label: 'para hoy' },
+        ]);
         paint();
     }
 
