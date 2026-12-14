@@ -1,0 +1,1292 @@
+{
+  "info": {
+    "name": "CoWorkHub - Escenarios de aceptacion",
+    "description": "Pruebas de la API CoWorkHub. Ejecuta la coleccion completa (Run collection) en orden, con la app recien arrancada (ddl-auto=create recarga import.sql). Variable baseUrl = http://localhost:8080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Preparacion (login y fecha de prueba)",
+      "description": "Ejecuta primero esta carpeta: guarda los tokens y calcula la fecha {{dia}}.",
+      "item": [
+        {
+          "name": "Health (publico)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const b = pm.response.json();",
+                  "pm.test('Devuelve un JWT y expira en 60 min', () => {",
+                  "    pm.expect(b.token).to.be.a('string');",
+                  "    pm.expect(b.expiresIn).to.eql(3600);",
+                  "});",
+                  "pm.collectionVariables.set('tokenAdmin', b.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login RECEPTIONIST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"recepcion\",\n  \"password\": \"recep123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const b = pm.response.json();",
+                  "pm.test('Devuelve un JWT y expira en 60 min', () => {",
+                  "    pm.expect(b.token).to.be.a('string');",
+                  "    pm.expect(b.expiresIn).to.eql(3600);",
+                  "});",
+                  "pm.collectionVariables.set('tokenRecepcion', b.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login MEMBER (ana)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ana\",\n  \"password\": \"ana123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const b = pm.response.json();",
+                  "pm.test('Devuelve un JWT y expira en 60 min', () => {",
+                  "    pm.expect(b.token).to.be.a('string');",
+                  "    pm.expect(b.expiresIn).to.eql(3600);",
+                  "});",
+                  "pm.collectionVariables.set('tokenAna', b.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Perfil de ana",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAna}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/perfil",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Fecha futura aleatoria (entre 30 y 300 dias) para que la coleccion se pueda volver a ejecutar sin choques.",
+                  "const offset = 30 + Math.floor(Math.random() * 270);",
+                  "const d = new Date(Date.now() + offset * 86400000);",
+                  "const iso = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('dia', iso);",
+                  "console.log('Dia de prueba', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Devuelve usuario, rol y memberId', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.username).to.eql('ana');",
+                  "    pm.expect(b.role).to.eql('MEMBER');",
+                  "    pm.expect(b.memberId).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Escenarios de aceptacion",
+      "description": "Los 14 escenarios de la seccion 7 del enunciado. Los escenarios 5, 6 y 7 usan las reservas 11, 12 y 13 de import.sql, cuyas horas se calculan al arrancar: ejecuta la coleccion con la app recien arrancada.",
+      "item": [
+        {
+          "name": "01 - Reservar una sala libre con 2 servicios -> 201 con el costo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas",
+            "description": "RECEPTIONIST reserva la Sala Andes para Laura (plan Empresarial) con cafe x2 y refrigerio x1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": 3,\n  \"roomId\": 1,\n  \"startTime\": \"{{dia}}T09:00:00\",\n  \"endTime\": \"{{dia}}T10:00:00\",\n  \"attendees\": 4,\n  \"services\": [\n    {\n      \"serviceId\": 1,\n      \"quantity\": 2\n    },\n    {\n      \"serviceId\": 2,\n      \"quantity\": 1\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('reserva1', b.id);",
+                  "pm.test('Queda PENDING con 2 servicios', () => {",
+                  "    pm.expect(b.status).to.eql('PENDING');",
+                  "    pm.expect(b.items).to.have.lengthOf(2);",
+                  "});",
+                  "pm.test('Costo calculado: servicios 2x8000 + 1x15000 = 31000', () => {",
+                  "    pm.expect(Number(b.servicesCost)).to.eql(31000);",
+                  "    pm.expect(Number(b.totalCost)).to.eql(Number(b.roomCost) + Number(b.servicesCost));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Reservar en un horario que se cruza -> 409 RN-01",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": 3,\n  \"roomId\": 1,\n  \"startTime\": \"{{dia}}T09:30:00\",\n  \"endTime\": \"{{dia}}T10:30:00\",\n  \"attendees\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-01', () => pm.expect(pm.response.json().codigo).to.eql('RN-01'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Reservar 10:00-11:00 cuando otra va de 09:00 a 10:00 -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": 3,\n  \"roomId\": 1,\n  \"startTime\": \"{{dia}}T10:00:00\",\n  \"endTime\": \"{{dia}}T11:00:00\",\n  \"attendees\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('reserva3', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04a - Reservar 45 minutos -> 409 RN-02",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": 3,\n  \"roomId\": 2,\n  \"startTime\": \"{{dia}}T12:00:00\",\n  \"endTime\": \"{{dia}}T12:45:00\",\n  \"attendees\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-02', () => pm.expect(pm.response.json().codigo).to.eql('RN-02'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04b - Reservar fuera del horario de la sede -> 409 RN-03",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": 3,\n  \"roomId\": 2,\n  \"startTime\": \"{{dia}}T05:00:00\",\n  \"endTime\": \"{{dia}}T06:00:00\",\n  \"attendees\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-03', () => pm.expect(pm.response.json().codigo).to.eql('RN-03'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Cancelar con 30 h de anticipacion -> 200, cargo 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/11/cancelar",
+            "description": "La reserva 11 de import.sql empieza unas 30 h despues de arrancar la app. Requiere la app recien arrancada."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const b = pm.response.json();",
+                  "pm.test('Cancelada sin cargo', () => {",
+                  "    pm.expect(b.status).to.eql('CANCELLED');",
+                  "    pm.expect(Number(b.cancellationFee)).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Cancelar con 5 h de anticipacion -> 200, cargo del 50 %",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/12/cancelar",
+            "description": "La reserva 12 de import.sql empieza unas 5 h despues de arrancar la app."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const b = pm.response.json();",
+                  "pm.test('Cargo = 50 % del costo de la sala', () => {",
+                  "    pm.expect(b.status).to.eql('CANCELLED');",
+                  "    pm.expect(Number(b.cancellationFee)).to.be.above(0);",
+                  "    pm.expect(Number(b.cancellationFee)).to.eql(Number(b.roomCost) * 0.5);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Cancelar con 1 h de anticipacion -> 409 RN-08",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/13/cancelar",
+            "description": "La reserva 13 de import.sql empieza menos de 2 h despues de arrancar la app."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-08', () => pm.expect(pm.response.json().codigo).to.eql('RN-08'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Confirmar una reserva cancelada -> 409 RN-09",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/7/confirmar",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-09', () => pm.expect(pm.response.json().codigo).to.eql('RN-09'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Un miembro consulta la reserva de otro -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAna}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/3",
+            "description": "ana (miembro 1) pide la reserva 3, que es de Carlos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = ACCESO_DENEGADO', () => pm.expect(pm.response.json().codigo).to.eql('ACCESO_DENEGADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10a - Endpoint protegido sin token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/sedes",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = NO_AUTENTICADO', () => pm.expect(pm.response.json().codigo).to.eql('NO_AUTENTICADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10b - Endpoint protegido con token alterado -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlterado}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sedes",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cambia la firma del token de ADMIN para simular un token alterado.",
+                  "const t = pm.collectionVariables.get('tokenAdmin');",
+                  "pm.collectionVariables.set('tokenAlterado', t.slice(0, -4) + (t.endsWith('AAAA') ? 'BBBB' : 'AAAA'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = NO_AUTENTICADO', () => pm.expect(pm.response.json().codigo).to.eql('NO_AUTENTICADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - Eliminar una sala con reservas futuras -> 409 RN-12",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/salas/1",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-12', () => pm.expect(pm.response.json().codigo).to.eql('RN-12'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 - Crear una sede sin nombre -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sedes",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"Cúcuta\",\n  \"address\": \"Calle 1 # 2-3\",\n  \"openingTime\": \"08:00\",\n  \"closingTime\": \"18:00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = VALIDACION', () => pm.expect(pm.response.json().codigo).to.eql('VALIDACION'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 - Dos solicitudes simultaneas para la misma sala y horario -> una 201 y la otra 409",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas?salaId=2&fecha={{dia}}",
+            "description": "El pre-request envia las dos reservas en paralelo; esta peticion lista las reservas de la sala ese dia para comprobar que solo se guardo una."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Envia DOS reservas identicas al mismo tiempo (sin esperar la primera) y guarda los codigos.",
+                  "const body = JSON.stringify({",
+                  "    memberId: 5, roomId: 2, attendees: 2,",
+                  "    startTime: pm.collectionVariables.get('dia') + 'T15:00:00',",
+                  "    endTime: pm.collectionVariables.get('dia') + 'T16:00:00'",
+                  "});",
+                  "const request = {",
+                  "    url: pm.collectionVariables.get('baseUrl') + '/api/reservas',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pm.collectionVariables.get('tokenRecepcion') },",
+                  "    body: { mode: 'raw', raw: body }",
+                  "};",
+                  "const results = [];",
+                  "const done = (err, res) => {",
+                  "    results.push(err ? 0 : res.code);",
+                  "    if (!err && res.code === 201) pm.collectionVariables.set('reservaSimultanea', res.json().id);",
+                  "    if (results.length === 2) pm.collectionVariables.set('simultaneas', JSON.stringify(results.sort()));",
+                  "};",
+                  "pm.sendRequest(request, done);",
+                  "pm.sendRequest(request, done);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Una solicitud responde 201 y la otra 409', () => {",
+                  "    pm.expect(JSON.parse(pm.collectionVariables.get('simultaneas'))).to.eql([201, 409]);",
+                  "});",
+                  "pm.test('Solo quedo una reserva activa en ese horario', () => {",
+                  "    const activas = pm.response.json().filter(b => b.startTime.endsWith('T15:00:00') && ['PENDING', 'CONFIRMED'].includes(b.status));",
+                  "    pm.expect(activas).to.have.lengthOf(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 - Listar miembros con ?estado=SUSPENDED -> 200 solo suspendidos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/miembros?estado=SUSPENDED",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const list = pm.response.json();",
+                  "pm.test('Hay al menos un miembro y todos estan SUSPENDED', () => {",
+                  "    pm.expect(list.length).to.be.above(0);",
+                  "    list.forEach(m => pm.expect(m.status).to.eql('SUSPENDED'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Otros endpoints (consulta y flujo completo)",
+      "description": "",
+      "item": [
+        {
+          "name": "Disponibilidad de la Sede Centro el dia de prueba",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAna}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/disponibilidad?sedeId=1&fecha={{dia}}&horaInicio=09:00&horaFin=11:00&capacidadMinima=2&equipamientoIds=1",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('La Sala Andes no aparece porque esta reservada de 09:00 a 11:00', () => {",
+                  "    pm.expect(pm.response.json().map(r => r.id)).to.not.include(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar un servicio a la reserva 1 del escenario 01",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/{{reserva1}}/servicios",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": 3,\n  \"quantity\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Recalcula el costo de servicios (31000 + 2x5000)', () => pm.expect(Number(pm.response.json().servicesCost)).to.eql(41000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quitar el servicio 2 de la reserva del escenario 01",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/{{reserva1}}/servicios/2",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar la reserva del escenario 03",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/{{reserva3}}/confirmar",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CONFIRMED', () => pm.expect(pm.response.json().status).to.eql('CONFIRMED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar servicio a una reserva CONFIRMED -> 409 RN-10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/{{reserva3}}/servicios",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": 1,\n  \"quantity\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-10', () => pm.expect(pm.response.json().codigo).to.eql('RN-10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consumo del mes de ana",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAna}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/miembros/1/consumo",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Incluye horas incluidas, usadas, restantes y excedentes', () => {",
+                  "    pm.expect(pm.response.json()).to.include.keys('includedHours', 'usedHours', 'remainingHours', 'overageHours');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consumo de otro miembro como MEMBER -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAna}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/miembros/2/consumo",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MEMBER intenta crear una sede -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAna}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sedes",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"X\",\n  \"city\": \"Y\",\n  \"address\": \"Z\",\n  \"openingTime\": \"08:00\",\n  \"closingTime\": \"18:00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear sala con nombre repetido en la sede -> 409 RN-11",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/salas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sala Andes\",\n  \"type\": \"MEETING_ROOM\",\n  \"capacity\": 6,\n  \"hourlyRate\": 40000,\n  \"locationId\": 1,\n  \"equipmentIds\": [\n    1\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-11', () => pm.expect(pm.response.json().codigo).to.eql('RN-11'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reservar para un miembro suspendido -> 409 RN-05",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": 4,\n  \"roomId\": 3,\n  \"startTime\": \"{{dia}}T14:00:00\",\n  \"endTime\": \"{{dia}}T15:00:00\",\n  \"attendees\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-05', () => pm.expect(pm.response.json().codigo).to.eql('RN-05'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reservar con mas asistentes que la capacidad -> 409 RN-04",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": 3,\n  \"roomId\": 3,\n  \"startTime\": \"{{dia}}T14:00:00\",\n  \"endTime\": \"{{dia}}T15:00:00\",\n  \"attendees\": 5\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = RN-04', () => pm.expect(pm.response.json().codigo).to.eql('RN-04'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login con contrasena incorrecta -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"incorrecta\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Cuerpo de error unico {error, codigo, timestamp}', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.have.all.keys('error', 'codigo', 'timestamp');",
+                  "});",
+                  "pm.test('codigo = NO_AUTENTICADO', () => pm.expect(pm.response.json().codigo).to.eql('NO_AUTENTICADO'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Limpieza (libera las reservas creadas)",
+      "description": "Cancela (sin cargo, son reservas a mas de 24 h) las reservas creadas por la coleccion.",
+      "item": [
+        {
+          "name": "Cancelar reserva del escenario 01",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/{{reserva1}}/cancelar",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar reserva del escenario 03",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/{{reserva3}}/cancelar",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar reserva del escenario 13",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenRecepcion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reservas/{{reservaSimultanea}}/cancelar",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenRecepcion",
+      "value": ""
+    },
+    {
+      "key": "tokenAna",
+      "value": ""
+    },
+    {
+      "key": "tokenAlterado",
+      "value": ""
+    },
+    {
+      "key": "dia",
+      "value": ""
+    },
+    {
+      "key": "reserva1",
+      "value": ""
+    },
+    {
+      "key": "reserva3",
+      "value": ""
+    },
+    {
+      "key": "reservaSimultanea",
+      "value": ""
+    },
+    {
+      "key": "simultaneas",
+      "value": ""
+    }
+  ]
+}
