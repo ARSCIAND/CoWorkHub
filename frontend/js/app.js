@@ -2,7 +2,9 @@ import { api, session } from './api.js';
 import { icon } from './icons.js';
 import './theme.js';
 import { ROLE_LABELS, esc, openModal, skeleton, toastError, withLoading } from './ui.js';
-import { renderBookings } from './views/bookings.js';
+import { openPalette, themeCommands } from './palette.js';
+import { renderAgenda } from './views/agenda.js';
+import { renderBookings, showBookingDetail } from './views/bookings.js';
 import { renderCatalog } from './views/catalogs.js';
 import { renderMyConsumption } from './views/consumption.js';
 import { renderHome } from './views/home.js';
@@ -18,6 +20,7 @@ const ROUTES = [
     { path: 'inicio', label: 'Inicio', icon: 'home', roles: ALL, render: renderHome, description: 'Resumen de tu actividad' },
     { path: 'nueva-reserva', label: 'Reservar sala', icon: 'plus', roles: ALL, render: renderNewBooking, description: 'Busca una sala libre y resérvala en tres pasos' },
     { path: 'reservas', label: 'Reservas', memberLabel: 'Mis reservas', icon: 'calendar', roles: ALL, render: renderBookings, description: 'Consulta, filtra y gestiona las reservas' },
+    { path: 'agenda', label: 'Agenda', icon: 'agenda', roles: ALL, render: renderAgenda, description: 'Ocupación de las salas por hora; haz clic en un espacio libre para reservarlo' },
     { path: 'consumo', label: 'Mi consumo', icon: 'gauge', roles: ['MEMBER'], render: renderMyConsumption, description: 'Horas de tu plan usadas en el mes' },
     { path: 'miembros', label: 'Miembros', icon: 'users', roles: STAFF, render: renderMembers, description: 'Registra y administra a los miembros' },
     { section: 'Catálogos' },
@@ -50,6 +53,8 @@ const SHORTCUTS = [
     ['N', 'Reservar una sala'],
     ['I', 'Volver al inicio'],
     ['R', 'Ver reservas'],
+    ['A', 'Abrir la agenda'],
+    ['Ctrl K', 'Buscar páginas y acciones'],
     ['?', 'Mostrar esta ayuda'],
     ['Esc', 'Cerrar ventanas y menús'],
 ];
@@ -66,7 +71,39 @@ function showShortcuts() {
     });
 }
 
+/** Paleta de comandos: páginas permitidas para el rol, acciones rápidas y apariencia. */
+function showPalette() {
+    const current = session.get();
+    if (!current) return;
+    document.querySelectorAll('.modal-backdrop:not(.is-closing):not(.palette-backdrop) .modal__close').forEach((b) => b.click());
+    const go = (hash) => () => { window.location.hash = hash; };
+    const pages = ROUTES.filter((r) => r.roles && r.roles.includes(current.role)).map((r) => ({
+        group: 'Ir a', label: current.role === 'MEMBER' && r.memberLabel ? r.memberLabel : r.label,
+        hint: r.description, icon: r.icon, run: go(`#/${r.path}`),
+    }));
+    const actions = [
+        { group: 'Acciones', label: 'Nueva reserva', icon: 'plus', key: 'N', keywords: 'crear reservar sala', run: go('#/nueva-reserva') },
+        { group: 'Acciones', label: 'Reservas pendientes', icon: 'clock', keywords: 'por confirmar', run: go('#/reservas?estado=PENDING') },
+        { group: 'Acciones', label: 'Agenda de hoy', icon: 'agenda', key: 'A', keywords: 'ocupacion calendario', run: go('#/agenda') },
+        { group: 'Acciones', label: 'Atajos de teclado', icon: 'keyboard', key: '?', keywords: 'ayuda teclas', run: showShortcuts },
+        { group: 'Acciones', label: 'Cerrar sesión', icon: 'logout', keywords: 'salir logout', run: () => $('logout-btn').click() },
+    ];
+    openPalette([...actions, ...pages, ...themeCommands()], (text) => {
+        const id = text.replace(/^#/, '');
+        if (!/^\d+$/.test(id)) return [];
+        return [{
+            group: 'Reserva', label: `Abrir reserva #${id}`, icon: 'eye', hint: 'Ver el detalle, sus servicios y acciones',
+            run: () => showBookingDetail(Number(id), current, () => route()),
+        }];
+    });
+}
+
 function onShortcut(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        showPalette();
+        return;
+    }
     const typing = e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]');
     if (typing || e.ctrlKey || e.metaKey || e.altKey || !session.get()) return;
     const key = e.key.toLowerCase();
@@ -79,6 +116,8 @@ function onShortcut(e) {
         window.location.hash = '#/inicio';
     } else if (key === 'r') {
         window.location.hash = '#/reservas';
+    } else if (key === 'a') {
+        window.location.hash = '#/agenda';
     } else if (e.key === '?') {
         showShortcuts();
     }
@@ -163,6 +202,7 @@ function start() {
     $('menu-btn').innerHTML = icon('menu', 20);
     $('logout-btn').innerHTML = `${icon('logout', 17)}<span>Cerrar sesión</span>`;
     $('shortcuts-btn').innerHTML = icon('keyboard', 18);
+    $('cmdk-btn').innerHTML = `${icon('search', 16)}<span>Buscar o ir a…</span><kbd>Ctrl K</kbd>`;
 
     $('hero-features').innerHTML = HERO_FEATURES.map(([ic, text], i) =>
         `<li style="--i:${i}">${icon(ic, 18)}<span>${esc(text)}</span></li>`).join('');
@@ -209,6 +249,7 @@ function start() {
         showLogin();
     });
     $('shortcuts-btn').addEventListener('click', showShortcuts);
+    $('cmdk-btn').addEventListener('click', showPalette);
     document.addEventListener('keydown', onShortcut);
     $('menu-btn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
     $('scrim').addEventListener('click', closeNav);

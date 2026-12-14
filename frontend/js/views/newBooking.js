@@ -124,6 +124,16 @@ export async function renderNewBooking(ctx) {
         return check.ok;
     };
     form.addEventListener('input', refreshHints);
+
+    // Datos que llegan desde la Agenda (?sede=&fecha=&desde=&hasta=): se rellena el formulario y se busca al instante
+    const pre = new URLSearchParams(window.location.hash.split('?')[1] || '');
+    const prefilled = pre.has('fecha') && pre.has('desde');
+    if (prefilled) {
+        if (pre.get('sede')) form.sedeId.value = pre.get('sede');
+        form.fecha.value = pre.get('fecha');
+        form.horaInicio.value = pre.get('desde');
+        if (pre.get('hasta')) form.horaFin.value = pre.get('hasta');
+    }
     refreshHints();
 
     let lastQuery = null;
@@ -155,7 +165,8 @@ export async function renderNewBooking(ctx) {
                     </div>
                     <div class="card__body">
                         ${rooms.length ? `<div class="room-grid">${rooms.map((r, i) => `
-                            <article class="card card--interactive room-card" style="--i:${i}">
+                            <article class="card card--interactive room-card ${String(r.id) === pre.get('sala') ? 'room-card--picked' : ''}" style="--i:${i}">
+                                ${String(r.id) === pre.get('sala') ? `<span class="room-card__flag">${icon('agenda', 13)} Elegida en la agenda</span>` : ''}
                                 <div class="room-card__top">
                                     <span class="room-card__icon">${icon(roomIcon(r.type), 20)}</span>
                                     <div><h4>${esc(r.name)}</h4><div class="room-card__meta">${esc(ROOM_TYPES[r.type] || r.type)} · hasta ${esc(r.capacity)} personas</div></div>
@@ -178,6 +189,7 @@ export async function renderNewBooking(ctx) {
             toastError(error);
         }
     };
+    if (prefilled) form.requestSubmit();
 
     function openBookingForm(room) {
         const q = lastQuery;

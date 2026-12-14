@@ -253,6 +253,9 @@ El frontend tiene **tema claro, oscuro o del sistema** (selector en el login, en
 | Eventos personalizados | El tema emite `theme-change` (`CustomEvent`) y los selectores se sincronizan solos |
 | Almacenamiento web | Tema (claro, oscuro o sistema) en `localStorage`; filtros de reservas en `sessionStorage` mientras la pestaña está abierta |
 | Transición de tema | Cambio de tema con un círculo que crece desde el botón (View Transitions API, con alternativa si el navegador no la soporta) |
+| Gráficos sin librerías | Panel de inicio con columnas de reservas de los próximos 7 días, barra de proporción por estado con leyenda y ranking de salas más usadas; hechos con Grid, variables CSS (`--h`, `--w`) y animaciones `scaleY`/`scaleX` |
+| Agenda | Vista de salas × horas con líneas por hora (`linear-gradient` repetido), bloques de color por estado, línea roja de la hora actual y bloque guía que sigue al mouse; un clic en un espacio libre abre la reserva con los datos ya llenos |
+| Paleta de comandos | `Ctrl + K` (o el botón "Buscar o ir a…") busca páginas y acciones sin importar tildes, se maneja con flechas y Enter, y abre una reserva escribiendo su número |
 
 ## Evidencias
 

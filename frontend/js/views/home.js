@@ -1,6 +1,7 @@
 import { api } from '../api.js';
-import { icon } from '../icons.js';
+import { icon, inlineIcon } from '../icons.js';
 import { BOOKING_STATUSES, STATUS_LABELS, badge, countUp, esc, fmtMoney, fmtTime, emptyState } from '../ui.js';
+import { barList, columnChart, proportionBar } from '../charts.js';
 import { showBookingDetail } from './bookings.js';
 import { usageHtml } from './consumption.js';
 
@@ -31,7 +32,7 @@ export function timelineHtml(bookings, staff) {
             </div>
             <div class="timeline__info">
                 <strong>${esc(b.roomName)}</strong>
-                <span>${icon('clock', 13)} ${fmtTime(b.startTime)} – ${fmtTime(b.endTime)} · ${esc(b.locationName)}${staff ? ` · ${esc(b.memberName)}` : ''}</span>
+                <span>${inlineIcon('clock', 12)} ${fmtTime(b.startTime)} – ${fmtTime(b.endTime)} · ${esc(b.locationName)}${staff ? ` · ${esc(b.memberName)}` : ''}</span>
             </div>
             <div class="timeline__end">${badge(b.status)}<span class="muted" style="font-size:.8rem">${fmtMoney(b.totalCost)}</span></div>
         </li>`;
@@ -82,6 +83,61 @@ export async function renderHome(ctx) {
             </div>`;
     }
 
+    // ---- Datos para los gráficos
+    const isoDay = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+    const todayStr = isoDay(now);
+    const active = bookings.filter((b) => b.status === 'PENDING' || b.status === 'CONFIRMED');
+    const week = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+        const day = isoDay(d);
+        const list = active.filter((b) => b.startTime.startsWith(day));
+        const hours = list.reduce((s, b) => s + (new Date(b.endTime) - new Date(b.startTime)) / 3600000, 0);
+        return {
+            label: i === 0 ? 'Hoy' : d.toLocaleDateString('es-CO', { weekday: 'short' }).replace('.', ''),
+            sublabel: String(d.getDate()),
+            value: list.length,
+            highlight: day === todayStr,
+            tooltip: `${d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' })}: ${list.length} ${list.length === 1 ? 'reserva' : 'reservas'} · ${hours} h`,
+        };
+    });
+    const statusParts = [
+        { label: 'Pendientes', value: count('PENDING'), tone: 'warning' },
+        { label: 'Confirmadas', value: count('CONFIRMED'), tone: 'info' },
+        { label: 'Completadas', value: count('COMPLETED'), tone: 'primary' },
+        { label: 'Canceladas', value: count('CANCELLED'), tone: 'danger' },
+    ];
+    const month = todayStr.slice(0, 7);
+    const byRoom = new Map();
+    bookings.filter((b) => b.status !== 'CANCELLED' && b.startTime.startsWith(month)).forEach((b) => {
+        const h = (new Date(b.endTime) - new Date(b.startTime)) / 3600000;
+        const prev = byRoom.get(b.roomId) || { label: b.roomName, sublabel: b.locationName, value: 0, n: 0 };
+        prev.value += h; prev.n += 1;
+        byRoom.set(b.roomId, prev);
+    });
+    const ranking = [...byRoom.values()].sort((a, b) => b.value - a.value).slice(0, 5)
+        .map((r) => ({ ...r, display: `${r.value} h`, tooltip: `${r.label}: ${r.value} h en ${r.n} ${r.n === 1 ? 'reserva' : 'reservas'}` }));
+
+    const weekCard = `
+        <div class="card">
+            <div class="card__header"><h3>${icon('calendar', 18)} ${staff ? 'Reservas activas' : 'Mis reservas'} · próximos 7 días</h3><a href="#/agenda">Ver agenda ${icon('arrowRight', 15)}</a></div>
+            <div class="card__body">${columnChart(week, { emptyText: 'No hay reservas activas en los próximos 7 días' })}</div>
+        </div>`;
+    const statusCard = `
+        <div class="card">
+            <div class="card__header"><h3>${icon('filter', 18)} Reservas por estado</h3><span class="muted">${bookings.length} en total</span></div>
+            <div class="card__body">${proportionBar(statusParts, { emptyText: 'Aún no hay reservas' })}</div>
+        </div>`;
+    const roomsCard = staff ? `
+        <div class="card">
+            <div class="card__header"><h3>${icon('door', 18)} Salas más usadas este mes</h3><span class="muted">horas reservadas</span></div>
+            <div class="card__body">${barList(ranking, { emptyText: 'Sin reservas este mes' })}</div>
+        </div>` : '';
+    const upcomingCard = `
+        <div class="card">
+            <div class="card__header"><h3>${icon('clock', 18)} Próximas reservas</h3><a href="#/reservas">Ver todas ${icon('arrowRight', 15)}</a></div>
+            ${timelineHtml(upcoming, staff)}
+        </div>`;
+
     const nextOne = upcoming[0];
     const subtitle = nextOne
         ? `Tu próxima reserva es en ${esc(nextOne.roomName)}, ${esc(new Date(nextOne.startTime).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }))} a las ${fmtTime(nextOne.startTime)}.`
@@ -106,9 +162,11 @@ export async function renderHome(ctx) {
             <div class="card__header"><h3>${icon('gauge', 18)} Horas de mi plan este mes</h3><a href="#/consumo">Ver detalle ${icon('arrowRight', 15)}</a></div>
             <div class="card__body">${usageHtml(consumption)}</div>
         </div>` : ''}
-        <div class="card">
-            <div class="card__header"><h3>${icon('calendar', 18)} Próximas reservas</h3><a href="#/reservas">Ver todas ${icon('arrowRight', 15)}</a></div>
-            ${timelineHtml(upcoming, staff)}
+        <div class="dash-grid">
+            ${weekCard}
+            ${statusCard}
+            ${staff ? roomsCard : ''}
+            <div class="${staff ? '' : 'dash-grid__full'}">${upcomingCard}</div>
         </div>`;
 
     ctx.view.querySelectorAll('[data-count]').forEach((el) => countUp(el, Number(el.dataset.count)));
