@@ -79,6 +79,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                                      @Param("from") LocalDateTime from,
                                      @Param("to") LocalDateTime to);
 
+    /** Id del miembro dueño de la reserva (para validar permisos sin cargar la reserva completa). */
+    @Query("select b.member.id from Booking b where b.id = :id")
+    Optional<Long> findMemberIdById(@Param("id") Long id);
+
     boolean existsByRoomId(Long roomId);
 
     boolean existsByMemberId(Long memberId);
