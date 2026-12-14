@@ -17,6 +17,7 @@ Proyecto final del curso **Spring Boot (R2)** de Campuslands. Integra los módul
 
 ## Contenido
 
+- [Cumplimiento del enunciado](#cumplimiento-del-enunciado)
 - [Integrantes](#integrantes)
 - [Tecnologías](#tecnologías)
 - [Prerrequisitos](#prerrequisitos)
@@ -32,6 +33,94 @@ Proyecto final del curso **Spring Boot (R2)** de Campuslands. Integra los módul
 - [Historial del proyecto](#historial-del-proyecto)
 - [Convención de commits](#convención-de-commits)
 - [Evidencias](#evidencias)
+
+## Cumplimiento del enunciado
+
+Esta sección resume, requisito por requisito, **dónde se puede comprobar** cada punto del enunciado. Los enlaces llevan al archivo exacto.
+
+### Entregables
+
+| Entregable pedido | Dónde está |
+|---|---|
+| Código fuente por capas (presentación → negocio → persistencia) | [`src/main/java/com/coworkhub`](src/main/java/com/coworkhub/) |
+| Un commit por fase | [Historial del proyecto](#historial-del-proyecto) y `git log --oneline` |
+| `import.sql` con los datos mínimos (fechas relativas a `CURDATE()`) | [`src/main/resources/import.sql`](src/main/resources/import.sql) |
+| `migration.sql` | [`src/main/resources/migration.sql`](src/main/resources/migration.sql) |
+| Colección Postman con los 14 escenarios | [`docs/CoWorkHub.postman_collection.json`](docs/CoWorkHub.postman_collection.json) |
+| OpenAPI exportado | [`docs/openapi.json`](docs/openapi.json) y Swagger UI en `/doc/swagger-ui.html` |
+| Análisis y diseño (actores, casos de uso, modelo ER, estados, trazabilidad, supuestos) | [`docs/ANALISIS.md`](docs/ANALISIS.md) |
+| Frontend en HTML, CSS y JavaScript que consume la API | [`frontend/`](frontend) |
+| Pruebas automáticas | [`src/test/java/com/coworkhub`](src/test/java/com/coworkhub): 22 pruebas, `./mvnw test` |
+| README con instalación, variables de entorno, usuarios, endpoints y evidencias | Este archivo |
+
+### Módulos del curso aplicados
+
+| Módulo | Concepto | Dónde se ve |
+|---|---|---|
+| 01 Fundamentos | `record` para DTOs, `Optional`, configuración externa con `@Value` | [`BookingDtos.java`](src/main/java/com/coworkhub/business/dto/booking/BookingDtos.java), [`CoWorkHubProperties.java`](src/main/java/com/coworkhub/config/CoWorkHubProperties.java) |
+| 02 Inyección de dependencias | Inyección por constructor, `@Bean`, `@Qualifier`, `@PostConstruct`, `Clock` inyectado | [`AppConfig.java`](src/main/java/com/coworkhub/config/AppConfig.java) (bean `Clock`), [`BookingServiceImpl.java`](src/main/java/com/coworkhub/business/service/impl/BookingServiceImpl.java) (`@Qualifier` de la política de cancelación), [`CoWorkHubProperties.java`](src/main/java/com/coworkhub/config/CoWorkHubProperties.java) (`@PostConstruct` valida la configuración) |
+| 03 JPA | Entidades, repositorios, consultas derivadas y JPQL, `@Version` | [`Booking.java`](src/main/java/com/coworkhub/persistence/entity/Booking.java), [`BookingRepository.java`](src/main/java/com/coworkhub/persistence/repository/BookingRepository.java) (`existsOverlap`) |
+| 04 Relaciones | `@ManyToOne` / `@OneToMany` / `@ManyToMany`, `FetchType.LAZY`, `orphanRemoval`, `@EntityGraph` contra N+1 | [`Room.java`](src/main/java/com/coworkhub/persistence/entity/Room.java), [`Booking.java`](src/main/java/com/coworkhub/persistence/entity/Booking.java), [`RoomRepository.java`](src/main/java/com/coworkhub/persistence/repository/RoomRepository.java) |
+| 05 Arquitectura por capas y REST | Controladores delgados, interfaces de servicio + implementación, DTOs, `@Transactional`, códigos HTTP correctos | [`presentation/controller`](src/main/java/com/coworkhub/presentation/controller), [`business/service`](src/main/java/com/coworkhub/business/service) |
+| 06 Documentación OpenAPI | springdoc, `@Tag`, `@Operation`, esquema de seguridad JWT con botón **Authorize**, grupos | [`OpenApiConfig.java`](src/main/java/com/coworkhub/config/OpenApiConfig.java) |
+| 07 Manejo de excepciones | `@RestControllerAdvice`, cuerpo de error único `{error, codigo, timestamp}`, excepciones de negocio con código `RN-xx` | [`GlobalExceptionHandler.java`](src/main/java/com/coworkhub/presentation/error/GlobalExceptionHandler.java), [`BusinessRules.java`](src/main/java/com/coworkhub/business/exception/BusinessRules.java) |
+| 08 Seguridad | Fase 6: Basic Auth con roles (commit `afb5752`). Fase 7: JWT stateless, BCrypt, `@PreAuthorize` y verificación de propiedad del recurso | [`SecurityConfig.java`](src/main/java/com/coworkhub/config/SecurityConfig.java), [`JwtService.java`](src/main/java/com/coworkhub/security/JwtService.java), [`JwtAuthenticationFilter.java`](src/main/java/com/coworkhub/security/JwtAuthenticationFilter.java), [`OwnershipChecker.java`](src/main/java/com/coworkhub/security/OwnershipChecker.java) |
+
+### Requisitos funcionales
+
+| Requisito | Endpoint(s) | Clase principal |
+|---|---|---|
+| RF-01 Autenticación | `POST /auth/login`, `GET /auth/perfil` | [`AuthServiceImpl.java`](src/main/java/com/coworkhub/business/service/impl/AuthServiceImpl.java), [`JwtService.java`](src/main/java/com/coworkhub/security/JwtService.java) |
+| RF-02 Catálogos (sedes, salas, equipamiento, servicios, planes) | `/api/sedes`, `/api/salas`, `/api/equipamientos`, `/api/servicios-adicionales`, `/api/planes` | Controladores y servicios de cada catálogo |
+| RF-03 y RF-04 Miembros, suspender y activar | `/api/miembros`, `PATCH /{id}/suspender`, `PATCH /{id}/activar` | [`MemberServiceImpl.java`](src/main/java/com/coworkhub/business/service/impl/MemberServiceImpl.java) |
+| RF-05 Disponibilidad | `GET /api/disponibilidad` | [`AvailabilityServiceImpl.java`](src/main/java/com/coworkhub/business/service/impl/AvailabilityServiceImpl.java) |
+| RF-06 y RF-07 Crear reserva con costo calculado | `POST /api/reservas` | [`BookingServiceImpl.java`](src/main/java/com/coworkhub/business/service/impl/BookingServiceImpl.java), [`PlanUsageCalculator.java`](src/main/java/com/coworkhub/business/service/support/PlanUsageCalculator.java) |
+| RF-08 Consultar reservas | `GET /api/reservas`, `GET /api/reservas/{id}` | [`BookingServiceImpl.java`](src/main/java/com/coworkhub/business/service/impl/BookingServiceImpl.java) |
+| RF-09 Servicios adicionales de una reserva | `POST/DELETE /api/reservas/{id}/servicios` | [`BookingServiceImpl.java`](src/main/java/com/coworkhub/business/service/impl/BookingServiceImpl.java) |
+| RF-10 Confirmar y completar | `POST /api/reservas/{id}/confirmar`, `/completar` | [`BookingStatus.java`](src/main/java/com/coworkhub/persistence/entity/BookingStatus.java) |
+| RF-11 Cancelar con política | `POST /api/reservas/{id}/cancelar` | [`UniformCancellationPolicy.java`](src/main/java/com/coworkhub/business/service/support/UniformCancellationPolicy.java) |
+| RF-12 Consumo mensual | `GET /api/miembros/{id}/consumo?mes=yyyy-MM` | [`MemberServiceImpl.java`](src/main/java/com/coworkhub/business/service/impl/MemberServiceImpl.java) |
+| RF-13 Documentación | `/doc/swagger-ui.html`, `/v3/api-docs` | [`OpenApiConfig.java`](src/main/java/com/coworkhub/config/OpenApiConfig.java) |
+| RF-14 Errores uniformes | Todos | [`GlobalExceptionHandler.java`](src/main/java/com/coworkhub/presentation/error/GlobalExceptionHandler.java), [`SecurityErrorWriter.java`](src/main/java/com/coworkhub/security/SecurityErrorWriter.java) |
+| RF-15 Frontend | `http://127.0.0.1:5500` | [`frontend/js/app.js`](frontend/js/app.js) y [`frontend/js/views`](frontend/js/views) |
+
+Las 13 reglas de negocio y su clase están en [Reglas de negocio implementadas](#reglas-de-negocio-implementadas).
+
+### Escenarios de aceptación: cómo se comprueba cada uno
+
+| # | Escenario | Postman | Prueba JUnit |
+|---|---|---|---|
+| 1 | Reserva con 2 servicios y costo calculado | Escenarios de aceptación | `BookingServiceImplTest` |
+| 2 | Reserva que se cruza → 409 RN-01 | Escenarios de aceptación | `BookingServiceImplTest` |
+| 3 | Reserva contigua → 201 | Escenarios de aceptación | — |
+| 4 | 45 min / fuera de horario → 409 RN-02 / RN-03 | Escenarios de aceptación | `BookingServiceImplTest` |
+| 5 | Cancelar con 30 h → cargo 0 | Escenarios de aceptación | `UniformCancellationPolicyTest` |
+| 6 | Cancelar con 5 h → cargo 50 % | Escenarios de aceptación | `UniformCancellationPolicyTest`, `BookingServiceImplTest` |
+| 7 | Cancelar con 1 h → 409 RN-08 | Escenarios de aceptación | `UniformCancellationPolicyTest` |
+| 8 | Confirmar una cancelada → 409 RN-09 | Escenarios de aceptación | `BookingServiceImplTest` |
+| 9 | Miembro ve reserva ajena → 403 | Escenarios de aceptación | — |
+| 10 | Sin token / token alterado → 401 | Escenarios de aceptación | `JwtServiceTest` |
+| 11 | Eliminar sala con reservas → 409 RN-12 | Escenarios de aceptación | — |
+| 12 | Sede sin nombre → 400 | Escenarios de aceptación | — |
+| 13 | Dos solicitudes simultáneas → una 201 y otra 409 | Escenarios de aceptación | — (bloqueo `PESSIMISTIC_WRITE` en [`RoomRepository.java`](src/main/java/com/coworkhub/persistence/repository/RoomRepository.java)) |
+| 14 | `GET /api/miembros?estado=SUSPENDED` → solo suspendidos | Escenarios de aceptación | — |
+
+Los escenarios 9, 10, 12, 13 y 14 también se comprobaron llamando a la API con el servidor en ejecución.
+
+### Decisiones de diseño
+
+- **Sin registro público.** El enunciado indica que el ADMIN o la recepción registran a los miembros (`POST /api/miembros` crea el miembro y su cuenta). Un "Regístrate" abierto contradiría la regla RN-13, así que no existe. Ver [¿Cómo se crean usuarios nuevos?](#cómo-se-crean-usuarios-nuevos).
+- **Hora controlada.** El `Clock` inyectado permite fijar la hora en las pruebas, como sugiere el enunciado.
+- **Concurrencia.** Crear una reserva bloquea primero al miembro y luego a la sala (`SELECT … FOR UPDATE`, siempre en ese orden para evitar bloqueos mutuos).
+- Los demás supuestos (zona horaria, mes de consumo, límites exactos de 24 h y 2 h, etc.) están en [`docs/ANALISIS.md` § 9](docs/ANALISIS.md#9-supuestos).
+
+### Verificación rápida
+
+1. Levanta MySQL y el backend ([Instalación](#instalación) y [Ejecución](#ejecución)).
+2. `./mvnw test` → 22 pruebas, 0 fallos.
+3. Abre `http://localhost:8080/doc/swagger-ui.html`, inicia sesión con `admin` / `admin123` en `POST /auth/login` y pega el token en **Authorize**.
+4. Ejecuta la colección Postman completa, en orden, con el backend recién arrancado.
+5. Sirve `frontend/` en el puerto 5500 y entra con los [usuarios de prueba](#usuarios-y-roles).
 
 ## Integrantes
 
