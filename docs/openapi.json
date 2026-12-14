@@ -1,0 +1,5932 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CoWorkHub API",
+    "description": "API REST para la gestión de una red de coworking: sedes, salas, equipamiento, servicios adicionales, planes de membresía, miembros y reservas.\n\n**Cómo probar:** ejecuta `POST /auth/login` (por ejemplo `admin` / `admin123`), copia el `token` y pulsa **Authorize**. Todo error responde con el cuerpo `{\"error\", \"codigo\", \"timestamp\"}`, donde `codigo` es la regla violada (RN-xx) o el tipo de error.\n\nRoles: **ADMIN** (todo; único que modifica catálogos), **RECEPTIONIST** (miembros y todas las reservas), **MEMBER** (consulta catálogos y disponibilidad; gestiona solo sus reservas y su consumo).",
+    "contact": {
+      "name": "CoWorkHub"
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Equipamiento",
+      "description": "Catálogo de equipamiento (RF-01). Lectura: autenticado. Escritura: solo ADMIN"
+    },
+    {
+      "name": "Planes",
+      "description": "Catálogo de planes de membresía (RF-01). Lectura: autenticado. Escritura: solo ADMIN"
+    },
+    {
+      "name": "Salas",
+      "description": "Catálogo de salas con su equipamiento (RF-01). Lectura: autenticado. Escritura: solo ADMIN"
+    },
+    {
+      "name": "Reservas",
+      "description": "Reservas de salas (RF-04 a RF-09). ADMIN y RECEPTIONIST gestionan todas; un MEMBER solo las suyas"
+    },
+    {
+      "name": "Disponibilidad",
+      "description": "Salas libres de una sede (RF-03). Cualquier usuario autenticado"
+    },
+    {
+      "name": "Miembros",
+      "description": "Gestión de miembros y su consumo de horas (RF-02, RF-10). ADMIN y RECEPTIONIST; un MEMBER solo consulta sus propios datos"
+    },
+    {
+      "name": "Sedes",
+      "description": "Catálogo de sedes (RF-01). Lectura: cualquier usuario autenticado. Escritura: solo ADMIN"
+    },
+    {
+      "name": "Servicios adicionales",
+      "description": "Catálogo de servicios adicionales (RF-01). Lectura: autenticado. Escritura: solo ADMIN"
+    }
+  ],
+  "paths": {
+    "/api/servicios-adicionales/{id}": {
+      "get": {
+        "tags": [
+          "Servicios adicionales"
+        ],
+        "summary": "Consultar un servicio adicional",
+        "operationId": "findById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del servicio",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Servicio encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdditionalServiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Servicios adicionales"
+        ],
+        "summary": "Actualizar un servicio adicional",
+        "description": "Solo ADMIN. Cambiar el precio no altera las reservas existentes (guardan appliedUnitPrice).",
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del servicio",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdditionalServiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Servicio actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdditionalServiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: nombre repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Servicios adicionales"
+        ],
+        "summary": "Eliminar un servicio adicional",
+        "description": "Solo ADMIN. No se puede eliminar si se usó en reservas (RN-12).",
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del servicio",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eliminado (sin cuerpo)"
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-12: se usó en reservas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sedes/{id}": {
+      "get": {
+        "tags": [
+          "Sedes"
+        ],
+        "summary": "Consultar una sede",
+        "operationId": "findById_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la sede",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sede encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La sede no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Sedes"
+        ],
+        "summary": "Actualizar una sede",
+        "description": "Solo ADMIN.",
+        "operationId": "update_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la sede",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Sede actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La sede no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sedes"
+        ],
+        "summary": "Eliminar una sede",
+        "description": "Solo ADMIN. No se puede eliminar una sede con salas (RN-12).",
+        "operationId": "delete_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la sede",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sede eliminada (sin cuerpo)"
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La sede no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-12: la sede tiene salas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/salas/{id}": {
+      "get": {
+        "tags": [
+          "Salas"
+        ],
+        "summary": "Consultar una sala",
+        "operationId": "findById_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la sala",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sala encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La sala no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Salas"
+        ],
+        "summary": "Actualizar una sala",
+        "description": "Solo ADMIN. Reemplaza también su equipamiento.",
+        "operationId": "update_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la sala",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Sala actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La sala, la sede o algún equipamiento no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: nombre repetido en la sede",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Salas"
+        ],
+        "summary": "Eliminar una sala",
+        "description": "Solo ADMIN. No se puede eliminar una sala con reservas (RN-12).",
+        "operationId": "delete_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la sala",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sala eliminada (sin cuerpo)"
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La sala no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-12: la sala tiene reservas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planes/{id}": {
+      "get": {
+        "tags": [
+          "Planes"
+        ],
+        "summary": "Consultar un plan",
+        "operationId": "findById_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del plan",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Planes"
+        ],
+        "summary": "Actualizar un plan",
+        "description": "Solo ADMIN.",
+        "operationId": "update_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del plan",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Plan actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: nombre repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Planes"
+        ],
+        "summary": "Eliminar un plan",
+        "description": "Solo ADMIN. No se puede eliminar un plan con miembros (RN-12).",
+        "operationId": "delete_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del plan",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eliminado (sin cuerpo)"
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-12: el plan tiene miembros",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/miembros/{id}": {
+      "get": {
+        "tags": [
+          "Miembros"
+        ],
+        "summary": "Consultar un miembro",
+        "description": "ADMIN, RECEPTIONIST, o el MEMBER dueño de esos datos.",
+        "operationId": "findById_4",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del miembro",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Miembro encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Un MEMBER pidió los datos de otro miembro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Miembros"
+        ],
+        "summary": "Actualizar nombre, email y plan",
+        "description": "ADMIN, RECEPTIONIST.",
+        "operationId": "update_4",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del miembro",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Miembro actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El miembro o el plan no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: email repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Miembros"
+        ],
+        "summary": "Eliminar un miembro",
+        "description": "ADMIN, RECEPTIONIST. Elimina también su cuenta. No se puede si tiene reservas (RN-12).",
+        "operationId": "delete_4",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del miembro",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eliminado (sin cuerpo)"
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-12: el miembro tiene reservas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/equipamientos/{id}": {
+      "get": {
+        "tags": [
+          "Equipamiento"
+        ],
+        "summary": "Consultar un equipamiento",
+        "operationId": "findById_5",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del equipamiento",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Equipamiento encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Equipamiento"
+        ],
+        "summary": "Actualizar un equipamiento",
+        "description": "Solo ADMIN.",
+        "operationId": "update_5",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del equipamiento",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Equipamiento actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: nombre repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Equipamiento"
+        ],
+        "summary": "Eliminar un equipamiento",
+        "description": "Solo ADMIN. No se puede eliminar si alguna sala lo tiene (RN-12).",
+        "operationId": "delete_5",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del equipamiento",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eliminado (sin cuerpo)"
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-12: está asignado a salas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/servicios-adicionales": {
+      "get": {
+        "tags": [
+          "Servicios adicionales"
+        ],
+        "summary": "Listar servicios adicionales",
+        "operationId": "findAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdditionalServiceResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Servicios adicionales"
+        ],
+        "summary": "Crear un servicio adicional",
+        "description": "Solo ADMIN. El nombre es único (RN-11).",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdditionalServiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Servicio creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdditionalServiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: nombre repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sedes": {
+      "get": {
+        "tags": [
+          "Sedes"
+        ],
+        "summary": "Listar sedes",
+        "operationId": "findAll_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LocationResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sedes"
+        ],
+        "summary": "Crear una sede",
+        "description": "Solo ADMIN. La hora de apertura debe ser anterior a la de cierre.",
+        "operationId": "create_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Sede creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o inválidos (por ejemplo, sin nombre)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/salas": {
+      "get": {
+        "tags": [
+          "Salas"
+        ],
+        "summary": "Listar salas",
+        "description": "Acepta el filtro opcional ?sedeId=",
+        "operationId": "findAll_2",
+        "parameters": [
+          {
+            "name": "sedeId",
+            "in": "query",
+            "description": "Id de la sede para filtrar",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Salas"
+        ],
+        "summary": "Crear una sala",
+        "description": "Solo ADMIN. El nombre es único dentro de la sede (RN-11).",
+        "operationId": "create_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Sala creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La sede o algún equipamiento no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: ya existe una sala con ese nombre en la sede",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reservas": {
+      "get": {
+        "tags": [
+          "Reservas"
+        ],
+        "summary": "Listar reservas",
+        "description": "Filtros: ?miembroId= | ?salaId=&fecha= | ?estado=. Un MEMBER debe enviar su propio miembroId.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "miembroId",
+            "in": "query",
+            "description": "Id del miembro",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          },
+          {
+            "name": "salaId",
+            "in": "query",
+            "description": "Id de la sala",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "description": "Fecha de inicio (yyyy-MM-dd)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2030-06-03"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "description": "Estado",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            },
+            "example": "PENDING"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reservas que cumplen el filtro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookingResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Reservas"
+        ],
+        "summary": "Crear una reserva",
+        "description": "Aplica RN-01 a RN-07 y devuelve el costo calculado. Un MEMBER solo reserva a su nombre.",
+        "operationId": "create_3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Reserva creada con su costo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Un MEMBER intentó reservar a nombre de otro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El miembro, la sala o un servicio no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Se viola una regla de negocio (RN-01 a RN-06)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RN-01": {
+                    "description": "RN-01",
+                    "value": {
+                      "error": "La sala ya está reservada en ese horario",
+                      "codigo": "RN-01",
+                      "timestamp": "2030-06-03T13:00:00Z"
+                    }
+                  },
+                  "RN-02": {
+                    "description": "RN-02",
+                    "value": {
+                      "error": "La reserva debe durar entre 30 minutos y 8 horas, en múltiplos de 30 minutos (pediste 45 min)",
+                      "codigo": "RN-02",
+                      "timestamp": "2030-06-03T13:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reservas/{id}/servicios": {
+      "post": {
+        "tags": [
+          "Reservas"
+        ],
+        "summary": "Agregar un servicio",
+        "description": "Solo con la reserva PENDING (RN-10). Recalcula el costo.",
+        "operationId": "addService",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la reserva",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 3
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingServiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Servicio agregado y costo recalculado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-10: la reserva no está PENDING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reservas/{id}/confirmar": {
+      "post": {
+        "tags": [
+          "Reservas"
+        ],
+        "summary": "Confirmar una reserva",
+        "description": "ADMIN, RECEPTIONIST. Solo PENDING → CONFIRMED (RN-09).",
+        "operationId": "confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la reserva",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 3
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reserva confirmada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-09: transición no permitida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reservas/{id}/completar": {
+      "post": {
+        "tags": [
+          "Reservas"
+        ],
+        "summary": "Completar una reserva",
+        "description": "ADMIN, RECEPTIONIST. Solo CONFIRMED → COMPLETED (RN-09).",
+        "operationId": "complete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la reserva",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reserva completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-09: transición no permitida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reservas/{id}/cancelar": {
+      "post": {
+        "tags": [
+          "Reservas"
+        ],
+        "summary": "Cancelar una reserva",
+        "description": "RN-08: con 24 h o más, sin cargo; entre 24 h y 2 h, 50 % del costo de la sala; con menos de 2 h o ya empezada, 409.",
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la reserva",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 11
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reserva cancelada; cancellationFee es el cargo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-08 o RN-09: ya no se puede cancelar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planes": {
+      "get": {
+        "tags": [
+          "Planes"
+        ],
+        "summary": "Listar planes",
+        "operationId": "findAll_3",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Planes"
+        ],
+        "summary": "Crear un plan",
+        "description": "Solo ADMIN. El nombre es único (RN-11).",
+        "operationId": "create_4",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Plan creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: nombre repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/miembros": {
+      "get": {
+        "tags": [
+          "Miembros"
+        ],
+        "summary": "Listar miembros",
+        "description": "ADMIN, RECEPTIONIST. Filtros opcionales por nombre (contiene) y estado.",
+        "operationId": "search_1",
+        "parameters": [
+          {
+            "name": "nombre",
+            "in": "query",
+            "description": "Parte del nombre",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "ana"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "description": "Estado del miembro",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED"
+              ]
+            },
+            "example": "SUSPENDED"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Miembros"
+        ],
+        "summary": "Registrar un miembro y su usuario",
+        "description": "ADMIN, RECEPTIONIST. Crea a la vez el Member y su UserAccount con rol MEMBER. Documento, email y usuario son únicos (RN-11).",
+        "operationId": "create_5",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Miembro registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El plan no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: documento, email o usuario repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/equipamientos": {
+      "get": {
+        "tags": [
+          "Equipamiento"
+        ],
+        "summary": "Listar equipamiento",
+        "operationId": "findAll_4",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Equipamiento"
+        ],
+        "summary": "Crear un equipamiento",
+        "description": "Solo ADMIN. El nombre es único (RN-11).",
+        "operationId": "create_6",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Equipamiento creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-11: nombre repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/miembros/{id}/suspender": {
+      "patch": {
+        "tags": [
+          "Miembros"
+        ],
+        "summary": "Suspender un miembro",
+        "description": "ADMIN, RECEPTIONIST. Un miembro suspendido no puede reservar (RN-05).",
+        "operationId": "suspend",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del miembro",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Miembro suspendido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/miembros/{id}/activar": {
+      "patch": {
+        "tags": [
+          "Miembros"
+        ],
+        "summary": "Reactivar un miembro",
+        "description": "ADMIN, RECEPTIONIST.",
+        "operationId": "activate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del miembro",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 4
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Miembro activo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reservas/{id}": {
+      "get": {
+        "tags": [
+          "Reservas"
+        ],
+        "summary": "Consultar una reserva",
+        "description": "ADMIN, RECEPTIONIST, o el MEMBER dueño.",
+        "operationId": "findById_6",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la reserva",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reserva encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La reserva es de otro miembro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/miembros/{id}/consumo": {
+      "get": {
+        "tags": [
+          "Miembros"
+        ],
+        "summary": "Consumo de horas del mes",
+        "description": "ADMIN, RECEPTIONIST, o el MEMBER dueño. Horas incluidas, usadas, restantes y excedentes. Sin ?mes= usa el mes actual.",
+        "operationId": "consumption",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id del miembro",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "description": "Mes en formato yyyy-MM",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-12"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consumo del mes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El mes no tiene formato yyyy-MM",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Un MEMBER pidió el consumo de otro miembro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/disponibilidad": {
+      "get": {
+        "tags": [
+          "Disponibilidad"
+        ],
+        "summary": "Salas libres",
+        "description": "Salas activas de la sede sin reservas PENDING/CONFIRMED que se crucen con el rango. Filtros opcionales: capacidad mínima y equipamiento (la sala debe tenerlo todo).",
+        "operationId": "findAvailable",
+        "parameters": [
+          {
+            "name": "sedeId",
+            "in": "query",
+            "description": "Id de la sede",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "description": "Fecha (yyyy-MM-dd)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2030-06-03"
+          },
+          {
+            "name": "horaInicio",
+            "in": "query",
+            "description": "Hora de inicio (HH:mm)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "time-local"
+            },
+            "example": "09:00"
+          },
+          {
+            "name": "horaFin",
+            "in": "query",
+            "description": "Hora de fin (HH:mm)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "time-local"
+            },
+            "example": "11:00"
+          },
+          {
+            "name": "capacidadMinima",
+            "in": "query",
+            "description": "Capacidad mínima",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 4
+          },
+          {
+            "name": "equipamientoIds",
+            "in": "query",
+            "description": "Ids de equipamiento requerido, separados por coma",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "example": "1,2"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Salas libres (puede ser una lista vacía)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Faltan parámetros, formato inválido o horaInicio >= horaFin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La sede no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reservas/{id}/servicios/{servicioId}": {
+      "delete": {
+        "tags": [
+          "Reservas"
+        ],
+        "summary": "Quitar un servicio",
+        "description": "Solo con la reserva PENDING (RN-10). Recalcula el costo.",
+        "operationId": "removeService",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id de la reserva",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 3
+          },
+          {
+            "name": "servicioId",
+            "in": "path",
+            "description": "Id del servicio",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Servicio quitado; devuelve la reserva con el costo recalculado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos faltantes o con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDACION": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Datos inválidos: name: es obligatorio",
+                      "codigo": "VALIDACION"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, o con un token alterado o vencido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NO_AUTENTICADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Debes iniciar sesión con un token válido",
+                      "codigo": "NO_AUTENTICADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no tiene permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCESO_DENEGADO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "No tienes permiso para realizar esta operación",
+                      "codigo": "ACCESO_DENEGADO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La reserva no tiene ese servicio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RN-10: la reserva no está PENDING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error inesperado del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ERROR_INTERNO": {
+                    "value": {
+                      "timestamp": "2030-06-03T13:00:00Z",
+                      "error": "Ocurrió un error inesperado",
+                      "codigo": "ERROR_INTERNO"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Cuerpo de todas las respuestas de error",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Mensaje para el usuario",
+            "example": "La sala ya está reservada en ese horario"
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Regla de negocio violada (RN-xx) o tipo de error: VALIDACION, NO_AUTENTICADO, ACCESO_DENEGADO, NO_ENCONTRADO, CONFLICTO, ERROR_INTERNO",
+            "example": "RN-01"
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Momento del error (UTC)",
+            "example": "2030-06-03T13:00:00Z"
+          }
+        }
+      },
+      "AdditionalServiceRequest": {
+        "type": "object",
+        "description": "Datos para crear o actualizar un servicio adicional",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nombre único",
+            "example": "Café ilimitado",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "Precio unitario",
+            "example": 8000,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "unitPrice"
+        ]
+      },
+      "AdditionalServiceResponse": {
+        "type": "object",
+        "description": "Servicio adicional",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Café ilimitado"
+          },
+          "unitPrice": {
+            "type": "number",
+            "example": 8000
+          }
+        }
+      },
+      "LocationRequest": {
+        "type": "object",
+        "description": "Datos para crear o actualizar una sede",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nombre de la sede",
+            "example": "Sede Centro",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "city": {
+            "type": "string",
+            "description": "Ciudad",
+            "example": "Cúcuta",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "address": {
+            "type": "string",
+            "description": "Dirección",
+            "example": "Av. 0 # 10-25, Centro",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "openingTime": {
+            "type": "string",
+            "description": "Hora de apertura (HH:mm)",
+            "example": "07:00"
+          },
+          "closingTime": {
+            "type": "string",
+            "description": "Hora de cierre (HH:mm)",
+            "example": "21:00"
+          }
+        },
+        "required": [
+          "address",
+          "city",
+          "closingTime",
+          "name",
+          "openingTime"
+        ]
+      },
+      "LocationResponse": {
+        "type": "object",
+        "description": "Sede",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Sede Centro"
+          },
+          "city": {
+            "type": "string",
+            "example": "Cúcuta"
+          },
+          "address": {
+            "type": "string",
+            "example": "Av. 0 # 10-25, Centro"
+          },
+          "openingTime": {
+            "type": "string",
+            "example": "07:00:00"
+          },
+          "closingTime": {
+            "type": "string",
+            "example": "21:00:00"
+          }
+        }
+      },
+      "RoomRequest": {
+        "type": "object",
+        "description": "Datos para crear o actualizar una sala con su equipamiento",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nombre, único dentro de la sede",
+            "example": "Sala Andes",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "type": {
+            "type": "string",
+            "description": "Tipo de sala",
+            "enum": [
+              "MEETING_ROOM",
+              "PRIVATE_OFFICE",
+              "DESK"
+            ],
+            "example": "MEETING_ROOM"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Capacidad máxima de personas",
+            "example": 10,
+            "maximum": 500,
+            "minimum": 1
+          },
+          "hourlyRate": {
+            "type": "number",
+            "description": "Tarifa por hora",
+            "example": 50000,
+            "minimum": 0
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Si la sala se puede reservar. Por defecto true",
+            "example": true
+          },
+          "locationId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Id de la sede",
+            "example": 1
+          },
+          "equipmentIds": {
+            "type": "array",
+            "description": "Ids del equipamiento de la sala",
+            "example": [
+              1,
+              2
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "capacity",
+          "hourlyRate",
+          "locationId",
+          "name",
+          "type"
+        ]
+      },
+      "EquipmentResponse": {
+        "type": "object",
+        "description": "Equipamiento",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Proyector"
+          }
+        }
+      },
+      "RoomResponse": {
+        "type": "object",
+        "description": "Sala con su sede y equipamiento",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Sala Andes"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MEETING_ROOM",
+              "PRIVATE_OFFICE",
+              "DESK"
+            ],
+            "example": "MEETING_ROOM"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32",
+            "example": 10
+          },
+          "hourlyRate": {
+            "type": "number",
+            "example": 50000
+          },
+          "active": {
+            "type": "boolean",
+            "example": true
+          },
+          "locationId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "locationName": {
+            "type": "string",
+            "example": "Sede Centro"
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentResponse"
+            }
+          }
+        }
+      },
+      "PlanRequest": {
+        "type": "object",
+        "description": "Datos para crear o actualizar un plan de membresía",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nombre único",
+            "example": "Profesional",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "includedHoursPerMonth": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Horas incluidas cada mes",
+            "example": 30,
+            "maximum": 744,
+            "minimum": 0
+          },
+          "overageDiscount": {
+            "type": "number",
+            "description": "Descuento (%) sobre las horas excedentes",
+            "example": 15,
+            "maximum": 100,
+            "minimum": 0
+          },
+          "maxActiveBookings": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Máximo de reservas activas futuras",
+            "example": 5,
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "includedHoursPerMonth",
+          "maxActiveBookings",
+          "name",
+          "overageDiscount"
+        ]
+      },
+      "PlanResponse": {
+        "type": "object",
+        "description": "Plan de membresía",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 2
+          },
+          "name": {
+            "type": "string",
+            "example": "Profesional"
+          },
+          "includedHoursPerMonth": {
+            "type": "integer",
+            "format": "int32",
+            "example": 30
+          },
+          "overageDiscount": {
+            "type": "number",
+            "example": 15
+          },
+          "maxActiveBookings": {
+            "type": "integer",
+            "format": "int32",
+            "example": 5
+          }
+        }
+      },
+      "MemberUpdateRequest": {
+        "type": "object",
+        "description": "Actualiza nombre, email y plan de un miembro",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Ana María Gómez",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "ana.gomez@correo.com",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "planId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 2
+          }
+        },
+        "required": [
+          "email",
+          "fullName",
+          "planId"
+        ]
+      },
+      "MemberResponse": {
+        "type": "object",
+        "description": "Miembro del coworking",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "documentNumber": {
+            "type": "string",
+            "example": "1090000001"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Ana Gómez"
+          },
+          "email": {
+            "type": "string",
+            "example": "ana.gomez@correo.com"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ],
+            "example": "ACTIVE"
+          },
+          "planId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "planName": {
+            "type": "string",
+            "example": "Básico"
+          },
+          "username": {
+            "type": "string",
+            "description": "Usuario de su cuenta; null si el miembro no tiene cuenta",
+            "example": "ana"
+          }
+        }
+      },
+      "EquipmentRequest": {
+        "type": "object",
+        "description": "Datos para crear o actualizar un equipamiento",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nombre único",
+            "example": "Proyector",
+            "maxLength": 100,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "BookingCreateRequest": {
+        "type": "object",
+        "description": "Datos para crear una reserva",
+        "properties": {
+          "memberId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Id del miembro. Obligatorio para ADMIN y RECEPTIONIST; un MEMBER puede omitirlo (se usa el suyo)",
+            "example": 3
+          },
+          "roomId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Id de la sala",
+            "example": 1
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Inicio (yyyy-MM-ddTHH:mm)",
+            "example": "2030-06-03T09:00:00"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "Fin (yyyy-MM-ddTHH:mm)",
+            "example": "2030-06-03T10:00:00"
+          },
+          "attendees": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Número de asistentes",
+            "example": 4,
+            "minimum": 1
+          },
+          "services": {
+            "type": "array",
+            "description": "Servicios adicionales (opcional)",
+            "items": {
+              "$ref": "#/components/schemas/BookingServiceRequest"
+            },
+            "maxItems": 20,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "attendees",
+          "endTime",
+          "roomId",
+          "startTime"
+        ]
+      },
+      "BookingServiceRequest": {
+        "type": "object",
+        "description": "Servicio adicional y cantidad",
+        "properties": {
+          "serviceId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Id del servicio adicional",
+            "example": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cantidad",
+            "example": 2,
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "quantity",
+          "serviceId"
+        ]
+      },
+      "BookingItemResponse": {
+        "type": "object",
+        "description": "Servicio incluido en una reserva",
+        "properties": {
+          "serviceId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "serviceName": {
+            "type": "string",
+            "example": "Café ilimitado"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "example": 2
+          },
+          "appliedUnitPrice": {
+            "type": "number",
+            "description": "Precio vigente al agregarlo",
+            "example": 8000
+          },
+          "subtotal": {
+            "type": "number",
+            "example": 16000
+          }
+        }
+      },
+      "BookingResponse": {
+        "type": "object",
+        "description": "Reserva con su detalle de costos",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 16
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 3
+          },
+          "memberName": {
+            "type": "string",
+            "example": "Laura Méndez"
+          },
+          "roomId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "roomName": {
+            "type": "string",
+            "example": "Sala Andes"
+          },
+          "locationId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "locationName": {
+            "type": "string",
+            "example": "Sede Centro"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "2030-06-03T09:00:00"
+          },
+          "endTime": {
+            "type": "string",
+            "example": "2030-06-03T10:00:00"
+          },
+          "attendees": {
+            "type": "integer",
+            "format": "int32",
+            "example": 4
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "COMPLETED",
+              "CANCELLED"
+            ],
+            "example": "PENDING"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingItemResponse"
+            }
+          },
+          "roomCost": {
+            "type": "number",
+            "description": "Costo de la sala (solo horas excedentes del plan)",
+            "example": 0
+          },
+          "servicesCost": {
+            "type": "number",
+            "description": "Costo de los servicios",
+            "example": 31000
+          },
+          "totalCost": {
+            "type": "number",
+            "description": "Total a pagar; en una reserva cancelada es el cargo por cancelación",
+            "example": 31000
+          },
+          "cancellationFee": {
+            "type": "number",
+            "description": "Cargo por cancelación (RN-08)",
+            "example": 0
+          }
+        }
+      },
+      "MemberCreateRequest": {
+        "type": "object",
+        "description": "Registra un miembro y su cuenta de usuario (rol MEMBER) a la vez",
+        "properties": {
+          "documentNumber": {
+            "type": "string",
+            "description": "Número de documento, único",
+            "example": "1090123456",
+            "maxLength": 30,
+            "minLength": 0,
+            "pattern": "[0-9A-Za-z-]+"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Nombre completo",
+            "example": "Valentina Rojas",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Correo, único",
+            "example": "valentina.rojas@correo.com",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "planId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Id del plan de membresía",
+            "example": 2
+          },
+          "username": {
+            "type": "string",
+            "description": "Usuario para iniciar sesión, único",
+            "example": "valentina",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "[A-Za-z0-9._-]+"
+          },
+          "password": {
+            "type": "string",
+            "description": "Contraseña (se guarda con BCrypt)",
+            "example": "valentina123",
+            "maxLength": 72,
+            "minLength": 6
+          }
+        },
+        "required": [
+          "documentNumber",
+          "email",
+          "fullName",
+          "password",
+          "planId",
+          "username"
+        ]
+      },
+      "ConsumptionResponse": {
+        "type": "object",
+        "description": "Consumo de horas de un miembro en un mes (RF-10)",
+        "properties": {
+          "memberId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "memberName": {
+            "type": "string",
+            "example": "Ana Gómez"
+          },
+          "month": {
+            "type": "string",
+            "description": "Mes consultado (yyyy-MM)",
+            "example": "2026-12"
+          },
+          "planName": {
+            "type": "string",
+            "example": "Básico"
+          },
+          "includedHours": {
+            "type": "number",
+            "description": "Horas que incluye el plan",
+            "example": 10
+          },
+          "usedHours": {
+            "type": "number",
+            "description": "Horas reservadas en el mes",
+            "example": 6.5
+          },
+          "remainingHours": {
+            "type": "number",
+            "description": "Horas incluidas que aún le quedan",
+            "example": 3.5
+          },
+          "overageHours": {
+            "type": "number",
+            "description": "Horas que pasaron del plan y se cobran",
+            "example": 0
+          },
+          "bookings": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Reservas que consumen horas en el mes",
+            "example": 3
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "description": "Token JWT obtenido en POST /auth/login (vence en 60 minutos)",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
