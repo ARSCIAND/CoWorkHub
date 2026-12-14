@@ -61,6 +61,10 @@ export async function renderNewBooking(ctx) {
                 <label class="field"><span>Hasta</span><input type="time" name="horaFin" value="10:00" step="1800" required></label>
                 <label class="field"><span>Personas</span><input type="number" name="capacidadMinima" min="1" value="1"></label>
             </div>
+            <div class="daybar" data-daybar>
+                <div class="daybar__track"><div class="daybar__slot"></div></div>
+                <div class="daybar__labels"></div>
+            </div>
             <div class="field"><span>Equipamiento que necesitas <small>(opcional)</small></span>
                 <div class="checks">${equipment.map((e) => `<label class="check-chip"><input type="checkbox" name="equipamientoIds" value="${e.id}"><span>${esc(e.name)}</span></label>`).join('')}</div>
             </div>
@@ -70,16 +74,52 @@ export async function renderNewBooking(ctx) {
             </div>
         </form>`;
 
+    const help = document.createElement('details');
+    help.className = 'help';
+    help.innerHTML = `
+        <summary>${icon('help', 18)} ¿Cómo funcionan las reservas?</summary>
+        <div class="help__body">
+            <ol class="rules">
+                <li>Reserva de <strong>30 minutos a 8 horas</strong>, en bloques de 30 minutos y el mismo día.</li>
+                <li>Debe estar dentro del <strong>horario de la sede</strong> y con al menos <strong>1 hora de anticipación</strong>.</li>
+                <li>Las <strong>horas incluidas en tu plan</strong> no se cobran; las horas extra se cobran con el descuento del plan.</li>
+                <li>Cancela <strong>con 24 h o más</strong> sin costo. Entre 24 h y 2 h se cobra el 50 % de la sala; con menos de 2 h ya no se puede cancelar.</li>
+                <li>Puedes agregar o quitar servicios mientras la reserva esté <strong>pendiente</strong>.</li>
+            </ol>
+        </div>`;
+
     const results = document.createElement('div');
-    ctx.view.replaceChildren(steps, search, results);
+    ctx.view.replaceChildren(steps, help, search, results);
 
     const form = search.querySelector('[data-search]');
     const durationEl = search.querySelector('[data-duration]');
     const hoursEl = search.querySelector('[data-hours]');
+    const daybar = search.querySelector('[data-daybar]');
+    /** Dibuja el horario de la sede y el bloque elegido, para ver de un vistazo si cabe. */
+    const paintDaybar = (open, close, start, end, ok) => {
+        const o = toMinutes(open);
+        const c = toMinutes(close);
+        const span = Math.max(60, c - o);
+        const from = Math.max(0, Math.min(span, (start ? toMinutes(start) : o) - o));
+        const to = Math.max(from, Math.min(span, (end ? toMinutes(end) : o) - o));
+        daybar.style.setProperty('--hours', String(Math.round(span / 60)));
+        const slot = daybar.querySelector('.daybar__slot');
+        slot.style.setProperty('--from', `${(from / span) * 100}%`);
+        slot.style.setProperty('--width', `${Math.max(1.5, ((to - from) / span) * 100)}%`);
+        slot.classList.toggle('daybar__slot--invalid', !ok);
+        slot.textContent = start && end ? `${start} – ${end}` : '';
+        const mid = Math.round((o + span / 2) / 60);
+        daybar.querySelector('.daybar__labels').innerHTML = `<span>Abre ${esc(open)}</span><span>${String(mid).padStart(2, '0')}:00</span><span>Cierra ${esc(close)}</span>`;
+    };
+
     const refreshHints = () => {
         const opt = form.sedeId.selectedOptions[0];
         hoursEl.textContent = `Abierta de ${opt.dataset.open} a ${opt.dataset.close}`;
-        const check = durationCheck(form.horaInicio.value, form.horaFin.value);
+        let check = durationCheck(form.horaInicio.value, form.horaFin.value);
+        if (check.ok && (toMinutes(form.horaInicio.value) < toMinutes(opt.dataset.open) || toMinutes(form.horaFin.value) > toMinutes(opt.dataset.close))) {
+            check = { ok: false, text: `Fuera del horario de la sede (${opt.dataset.open} – ${opt.dataset.close})` };
+        }
+        paintDaybar(opt.dataset.open, opt.dataset.close, form.horaInicio.value, form.horaFin.value, check.ok);
         durationEl.innerHTML = `<span style="color:${check.ok ? 'var(--primary)' : 'var(--warning)'};display:inline-flex;gap:.35rem;align-items:center">${icon(check.ok ? 'check' : 'alert', 15)} ${esc(check.text)}</span>`;
         return check.ok;
     };
@@ -91,7 +131,7 @@ export async function renderNewBooking(ctx) {
     form.onsubmit = async (e) => {
         e.preventDefault();
         if (!refreshHints()) {
-            toast('Revisa el horario', 'error', durationCheck(form.horaInicio.value, form.horaFin.value).text);
+            toast('Revisa el horario', 'error', durationEl.textContent.trim());
             return;
         }
         lastQuery = {

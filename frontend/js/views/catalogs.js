@@ -138,7 +138,7 @@ export async function renderCatalog(resource, ctx) {
         if (isAdmin) {
             columns.push({
                 label: '', className: 'actions',
-                render: (r) => `<button class="btn btn--sm btn--ghost" data-edit="${r.id}" title="Editar">${icon('edit', 15)} Editar</button><button class="btn btn--sm btn--ghost btn--danger" data-del="${r.id}" title="Eliminar" aria-label="Eliminar">${icon('trash', 15)}</button>`,
+                render: (r) => `<button class="btn btn--sm btn--ghost" data-edit="${r.id}">${icon('edit', 15)} Editar</button><button class="btn btn--sm btn--ghost btn--danger" data-del="${r.id}" data-tooltip="Eliminar" aria-label="Eliminar">${icon('trash', 15)}</button>`,
             });
         }
         list.innerHTML = table(columns, visible, rows.length

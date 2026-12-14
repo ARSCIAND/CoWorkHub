@@ -1,6 +1,7 @@
 import { api, session } from './api.js';
 import { icon } from './icons.js';
-import { ROLE_LABELS, esc, skeleton, toastError, withLoading } from './ui.js';
+import './theme.js';
+import { ROLE_LABELS, esc, openModal, skeleton, toastError, withLoading } from './ui.js';
 import { renderBookings } from './views/bookings.js';
 import { renderCatalog } from './views/catalogs.js';
 import { renderMyConsumption } from './views/consumption.js';
@@ -42,19 +43,45 @@ const HERO_FEATURES = [
 
 const $ = (id) => document.getElementById(id);
 
-// ---------------------------------------------------------------- tema claro / oscuro
+// ---------------------------------------------------------------- atajos de teclado
 
-function paintThemeButton() {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    $('theme-btn').innerHTML = icon(dark ? 'sun' : 'moon', 18);
-    $('theme-btn').title = dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
+const SHORTCUTS = [
+    ['/', 'Ir al buscador de la página'],
+    ['N', 'Reservar una sala'],
+    ['I', 'Volver al inicio'],
+    ['R', 'Ver reservas'],
+    ['?', 'Mostrar esta ayuda'],
+    ['Esc', 'Cerrar ventanas y menús'],
+];
+
+function showShortcuts() {
+    if (document.querySelector('.modal-backdrop')) return;
+    openModal({
+        title: 'Atajos de teclado',
+        render(body) {
+            body.innerHTML = `
+                <p class="muted">Funcionan en cualquier pantalla, mientras no estés escribiendo en un campo.</p>
+                <ul class="shortcut-list">${SHORTCUTS.map(([k, t]) => `<li><kbd>${esc(k)}</kbd><span>${esc(t)}</span></li>`).join('')}</ul>`;
+        },
+    });
 }
 
-function toggleTheme() {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem('coworkhub.theme', next);
-    paintThemeButton();
+function onShortcut(e) {
+    const typing = e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]');
+    if (typing || e.ctrlKey || e.metaKey || e.altKey || !session.get()) return;
+    const key = e.key.toLowerCase();
+    if (key === '/') {
+        const search = document.querySelector('#view input[type="search"], #view [data-search], #view input[name="texto"]');
+        if (search) { e.preventDefault(); search.focus(); }
+    } else if (key === 'n') {
+        window.location.hash = '#/nueva-reserva';
+    } else if (key === 'i') {
+        window.location.hash = '#/inicio';
+    } else if (key === 'r') {
+        window.location.hash = '#/reservas';
+    } else if (e.key === '?') {
+        showShortcuts();
+    }
 }
 
 // ---------------------------------------------------------------- menú
@@ -98,6 +125,8 @@ async function route() {
     $('login-screen').hidden = true;
     $('app-shell').hidden = false;
     closeNav();
+    // Al cambiar de página se cierran las ventanas abiertas de la página anterior
+    document.querySelectorAll('.modal-backdrop:not(.is-closing) .modal__close').forEach((b) => b.click());
 
     const path = (window.location.hash.replace(/^#\/?/, '') || 'inicio').split('?')[0];
     const target = ROUTES.find((r) => r.path === path && r.roles.includes(current.role))
@@ -133,7 +162,7 @@ async function route() {
 function start() {
     $('menu-btn').innerHTML = icon('menu', 20);
     $('logout-btn').innerHTML = `${icon('logout', 17)}<span>Cerrar sesión</span>`;
-    paintThemeButton();
+    $('shortcuts-btn').innerHTML = icon('keyboard', 18);
 
     $('hero-features').innerHTML = HERO_FEATURES.map(([ic, text], i) =>
         `<li style="--i:${i}">${icon(ic, 18)}<span>${esc(text)}</span></li>`).join('');
@@ -179,7 +208,8 @@ function start() {
         window.location.hash = '';
         showLogin();
     });
-    $('theme-btn').addEventListener('click', toggleTheme);
+    $('shortcuts-btn').addEventListener('click', showShortcuts);
+    document.addEventListener('keydown', onShortcut);
     $('menu-btn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
     $('scrim').addEventListener('click', closeNav);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNav(); });

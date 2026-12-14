@@ -236,7 +236,7 @@ Arquitectura por capas: **presentación → negocio → persistencia**. Los cont
 
 ## Diseño del frontend
 
-El frontend aplica los temas de CSS y JavaScript del curso:
+El frontend tiene **tema claro, oscuro o del sistema** (selector en el login, en el menú lateral y en la barra superior en móvil) y aplica los temas de CSS y JavaScript del curso:
 
 | Tema | Dónde se usa |
 |---|---|
@@ -246,7 +246,13 @@ El frontend aplica los temas de CSS y JavaScript del curso:
 | Unidades relativas y Flexbox | `rem`, `vh`, `clamp()` para títulos fluidos; barras de filtros y acciones con `flex-wrap` y `gap` |
 | Grid y responsive (mobile first) | Layout con `grid-template-areas`, tarjetas con `repeat(auto-fit, minmax())`; menú lateral tipo cajón en móvil y tablas que se convierten en tarjetas |
 | Transiciones y animaciones | Tarjetas que se elevan con `:hover`, entrada escalonada (`animation-delay`), esqueletos de carga (`shimmer`), toasts con barra de tiempo (`linear`) y entrada con rebote (`cubic-bezier`), formas decorativas con animación infinita; respeta `prefers-reduced-motion` |
-| DOM, clases y eventos | Tema claro/oscuro con `classList`/`dataset` guardado en `localStorage`; filtros que se aplican al escribir; contadores animados; total de servicios en vivo al reservar |
+| Pseudoelementos y atributos | Tooltips con `[data-tooltip]::after` y `attr()`; viñetas propias con `::marker`; filas alternas con `:nth-child(even)` |
+| `steps()` y animaciones infinitas | Cursor que parpadea en el título del login; formas decorativas flotando |
+| DOM, clases y eventos | Filtros que se aplican al escribir; contadores animados; total de servicios en vivo; barra con el horario de la sede que muestra si el bloque elegido cabe; atajos de teclado (`/`, `N`, `I`, `R`, `?`) |
+| Web Components | `<theme-switch>`: Custom Element con Shadow DOM, `<template>`, `observedAttributes` y `connectedCallback` |
+| Eventos personalizados | El tema emite `theme-change` (`CustomEvent`) y los selectores se sincronizan solos |
+| Almacenamiento web | Tema (claro, oscuro o sistema) en `localStorage`; filtros de reservas en `sessionStorage` mientras la pestaña está abierta |
+| Transición de tema | Cambio de tema con un círculo que crece desde el botón (View Transitions API, con alternativa si el navegador no la soporta) |
 
 ## Evidencias
 

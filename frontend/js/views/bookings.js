@@ -35,8 +35,14 @@ export async function renderBookings(ctx) {
     ctx.setTitle(staff ? 'Reservas' : 'Mis reservas');
     ctx.setActions(`<a class="btn btn--primary" href="#/nueva-reserva">${icon('plus', 17)} Nueva reserva</a>`);
 
-    const initialStatus = new URLSearchParams(window.location.hash.split('?')[1] || '').get('estado') || '';
-    const filters = { estado: BOOKING_STATUSES.includes(initialStatus) ? initialStatus : '', miembroId: '', salaId: '', fecha: '', texto: '' };
+    // Los filtros se recuerdan mientras la pestaña esté abierta (sessionStorage); ?estado= en la URL tiene prioridad.
+    const FILTERS_KEY = `coworkhub.filtros.${session.username}`;
+    const empty = { estado: '', miembroId: '', salaId: '', fecha: '', texto: '' };
+    let saved = {};
+    try { saved = JSON.parse(sessionStorage.getItem(FILTERS_KEY)) || {}; } catch { saved = {}; }
+    const filters = { ...empty, ...saved };
+    const urlStatus = new URLSearchParams(window.location.hash.split('?')[1] || '').get('estado');
+    if (urlStatus !== null) filters.estado = BOOKING_STATUSES.includes(urlStatus) ? urlStatus : '';
 
     const [members, rooms] = await Promise.all([
         staff ? api.list('miembros') : Promise.resolve([]),
@@ -66,6 +72,10 @@ export async function renderBookings(ctx) {
         <div data-list></div>`;
     ctx.view.replaceChildren(card);
 
+    ['texto', 'miembroId', 'salaId', 'fecha'].forEach((name) => {
+        const el = card.querySelector(`[name="${name}"]`);
+        if (el) el.value = filters[name];
+    });
     const statusBox = card.querySelector('[data-status]');
     const list = card.querySelector('[data-list]');
     const form = card.querySelector('[data-filters]');
@@ -81,6 +91,7 @@ export async function renderBookings(ctx) {
     }
 
     function paint() {
+        sessionStorage.setItem(FILTERS_KEY, JSON.stringify(filters));
         const text = filters.texto.toLowerCase();
         const base = all.filter((b) =>
             (!filters.salaId || String(b.roomId) === filters.salaId)
@@ -114,7 +125,7 @@ export async function renderBookings(ctx) {
     form.addEventListener('reset', () => {
         setTimeout(() => {
             const memberChanged = filters.miembroId !== '';
-            Object.assign(filters, { estado: '', miembroId: '', salaId: '', fecha: '', texto: '' });
+            Object.assign(filters, empty);
             if (memberChanged) fetchBookings(); else paint();
         });
     });
@@ -178,7 +189,7 @@ export async function showBookingDetail(id, session, onChange = () => {}) {
                                 <div><strong>${esc(i.serviceName)}</strong><small>${esc(i.quantity)} × ${fmtMoney(i.appliedUnitPrice)}</small></div>
                                 <div style="display:flex;gap:.6rem;align-items:center">
                                     <strong>${fmtMoney(i.subtotal)}</strong>
-                                    ${pending ? `<button class="btn btn--sm btn--ghost btn--danger" data-rm="${i.serviceId}" aria-label="Quitar ${esc(i.serviceName)}">${icon('trash', 15)}</button>` : ''}
+                                    ${pending ? `<button class="btn btn--sm btn--ghost btn--danger" data-rm="${i.serviceId}" data-tooltip="Quitar" aria-label="Quitar ${esc(i.serviceName)}">${icon('trash', 15)}</button>` : ''}
                                 </div>
                             </div>`).join('') : '<p class="muted">Sin servicios adicionales.</p>'}
                         ${pending ? `

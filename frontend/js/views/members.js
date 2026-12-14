@@ -71,12 +71,12 @@ export async function renderMembers(ctx) {
                 { label: 'Estado', render: (m) => badge(m.status) },
                 {
                     label: '', className: 'actions', render: (m) => `
-                        <button class="btn btn--sm btn--ghost" data-act="consumo" data-id="${m.id}" title="Ver consumo">${icon('gauge', 15)} Consumo</button>
-                        <button class="btn btn--sm btn--ghost" data-act="edit" data-id="${m.id}" title="Editar" aria-label="Editar">${icon('edit', 15)}</button>
+                        <button class="btn btn--sm btn--ghost" data-act="consumo" data-id="${m.id}">${icon('gauge', 15)} Consumo</button>
+                        <button class="btn btn--sm btn--ghost" data-act="edit" data-id="${m.id}" data-tooltip="Editar" aria-label="Editar">${icon('edit', 15)}</button>
                         ${m.status === 'ACTIVE'
-                            ? `<button class="btn btn--sm btn--ghost" data-act="suspend" data-id="${m.id}" title="Suspender" aria-label="Suspender">${icon('pause', 15)}</button>`
-                            : `<button class="btn btn--sm btn--ghost" data-act="activate" data-id="${m.id}" title="Activar" aria-label="Activar">${icon('play', 15)}</button>`}
-                        <button class="btn btn--sm btn--ghost btn--danger" data-act="delete" data-id="${m.id}" title="Eliminar" aria-label="Eliminar">${icon('trash', 15)}</button>`,
+                            ? `<button class="btn btn--sm btn--ghost" data-act="suspend" data-id="${m.id}" data-tooltip="Suspender" aria-label="Suspender">${icon('pause', 15)}</button>`
+                            : `<button class="btn btn--sm btn--ghost" data-act="activate" data-id="${m.id}" data-tooltip="Activar" aria-label="Activar">${icon('play', 15)}</button>`}
+                        <button class="btn btn--sm btn--ghost btn--danger" data-act="delete" data-id="${m.id}" data-tooltip="Eliminar" aria-label="Eliminar">${icon('trash', 15)}</button>`,
                 },
             ], rows, { title: 'No hay miembros con ese filtro', text: 'Cambia la búsqueda o el estado.', icon: 'users' });
             list.querySelectorAll('[data-act]').forEach((b) => {

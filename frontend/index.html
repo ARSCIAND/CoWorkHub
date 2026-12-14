@@ -10,7 +10,7 @@
     <script>
         (function () {
             var saved = localStorage.getItem('coworkhub.theme');
-            var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var dark = saved === 'dark' || ((!saved || saved === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
             document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         })();
     </script>
@@ -28,13 +28,14 @@
                 <span class="brand__logo">CH</span>
                 <div><strong style="font-size:1.25rem">CoWorkHub</strong></div>
             </div>
-            <h2>Tu espacio de trabajo, reservado en segundos.</h2>
+            <h2>Tu espacio de trabajo, <span class="highlight">reservado en segundos</span><span class="caret" aria-hidden="true"></span></h2>
             <p>Busca salas libres, reserva por horas y controla las horas de tu plan desde un solo lugar.</p>
             <ul class="login-hero__features" id="hero-features"></ul>
         </div>
     </aside>
 
     <div class="login-panel">
+        <theme-switch class="login-theme"></theme-switch>
         <div class="login-card">
             <div class="brand brand--large">
                 <span class="brand__logo">CH</span>
@@ -83,8 +84,9 @@
                     <small id="user-role"></small>
                 </div>
             </div>
+            <theme-switch></theme-switch>
             <div class="sidebar__actions">
-                <button class="btn btn--icon theme-toggle" id="theme-btn" type="button" aria-label="Cambiar tema" title="Cambiar tema claro/oscuro"></button>
+                <button class="btn btn--ghost btn--icon" id="shortcuts-btn" type="button" aria-label="Atajos de teclado" data-tooltip="Atajos ( ? )"></button>
                 <button class="btn btn--ghost" id="logout-btn" type="button"></button>
             </div>
         </div>
@@ -99,6 +101,7 @@
                 <p class="topbar__subtitle" id="view-subtitle"></p>
             </div>
             <div id="view-actions" class="topbar__actions"></div>
+            <theme-switch compact class="topbar__theme"></theme-switch>
         </header>
         <div id="view" class="view"></div>
     </main>
